@@ -8,7 +8,7 @@ We are CS308 Group 13. We are building an online store for audio equipment.
 - You can add items to a cart before signing in. The cart carries over when you sign in.
 - You can place a test order, track delivery and download a PDF invoice. With a test inbox set up, you can also receive the invoice by email.
 - You can rate and comment on a product after your order is delivered. The rating appears right away. A product manager must approve the comment before everyone can see it.
-- A product manager can update stock, change delivery status and approve or reject comments.
+- A product manager can add and remove products and categories, update stock, change delivery status and approve or reject comments. [Catalogue management contract](docs/sprint-4-catalogue-management.md)
 
 Checkout uses test payments. The demo runs on your computer.
 
@@ -52,5 +52,5 @@ If a port is busy or you want to see invoice emails, see the [local setup guide]
 
 - [Step-by-step demo with test accounts](docs/sprint-3-reviews.md)
 - [Jira board](https://cs308group13.atlassian.net/jira/software/projects/SCRUM/boards/1)
-- [API reference](docs/sprint-2-api.md)
+- [API reference](docs/sprint-2-api.md) · [Catalogue management (product managers)](docs/sprint-4-catalogue-management.md)
 - [Sprint 1 plan and earlier notes](https://github.com/boracelikors/CS308-project/blob/1385a5486384afba969008caaa9ac475bd8f87ca/README.md)
