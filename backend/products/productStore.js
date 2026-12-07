@@ -46,7 +46,8 @@ function toProduct(row) {
 function filteredProducts(db, { search, categoryId }) {
   const query = db("products as p")
     .join("categories as c", "c.id", "p.category_id")
-    .where("p.is_active", true);
+    .where("p.is_active", true)
+    .andWhere("c.is_active", true); // removed categories never show products (none can be on sale)
 
   if (categoryId !== null) {
     query.andWhere("p.category_id", categoryId);
