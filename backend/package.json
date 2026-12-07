@@ -18,7 +18,8 @@
     "seed": "knex seed:run",
     "seed:test": "cross-env NODE_ENV=test knex seed:run",
     "test:count": "node ../scripts/count-tests.js",
-    "demo:reviews": "node scripts/prepare-review-demo.js"
+    "demo:reviews": "node scripts/prepare-review-demo.js",
+    "spike:chat": "node scripts/support-chat-spike.js"
   },
   "keywords": [],
   "author": "",
@@ -34,7 +35,8 @@
     "knex": "^3.3.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.5.0",
-    "pdfkit": "^0.20.2"
+    "pdfkit": "^0.20.2",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
