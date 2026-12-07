@@ -4,6 +4,7 @@ const cors = require("cors");
 const { createSessionMiddleware } = require("./auth/session");
 const { createAuthRouter } = require("./auth/authRoutes");
 const { createCartRouter } = require("./cart/cartRoutes");
+const { createWishlistRouter } = require("./wishlist/wishlistRoutes");
 const { createCheckoutRouter } = require("./checkout/checkoutRoutes");
 const { createOrderRouter, createDeliveryRouter } = require("./orders/orderRoutes");
 const { createMockBank } = require("./payment/mockBank");
@@ -73,6 +74,9 @@ function createApp({
 
   // GET /cart, POST /cart/items, PUT and DELETE /cart/items/:productId (SCRUM-28)
   app.use("/cart", createCartRouter({ db }));
+
+  // GET /wishlist, PUT and DELETE /wishlist/items/:productId (SCRUM-65)
+  app.use("/wishlist", createWishlistRouter({ db }));
   // SCRUM-36: email the invoice after a new order. Runs after the response; a mail
   // problem is stored on the invoice and never reaches the customer as a failed checkout.
   // Without an SMTP server nothing is attempted: the email stays "pending", and

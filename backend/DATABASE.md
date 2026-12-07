@@ -69,6 +69,7 @@ Migrations in `db/migrations/`, applied in order:
 | `20261110000005_create_sessions` | `sessions` (login sessions, SCRUM-23) |
 | `20261113000001_add_response_to_cart_merge_requests` | `cart_merge_requests.response_body`: adjustments of a guest-cart merge, returned again on a retry (SCRUM-32) |
 | `20261114000001_create_invoices` | `invoices`: one per order (`order_id` UNIQUE), buyer snapshot and email delivery state (SCRUM-36) |
+| `20261207000001_create_wishlist_items` | `wishlist_items`: one row per customer and saved product (primary key on both), no prices copied (SCRUM-65) |
 
 ```mermaid
 erDiagram
