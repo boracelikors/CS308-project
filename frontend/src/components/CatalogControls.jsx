@@ -1,7 +1,13 @@
 import { CATEGORIES, SORT_OPTIONS } from '../catalog/catalogQuery.js'
 
+// Stations on the tuner dial: "All" plus one per category, in the same order as the category list.
+const STATIONS = [
+  { value: '', name: 'All' },
+  ...CATEGORIES.map((cat) => ({ value: String(cat.id), name: cat.name })),
+]
+
 /**
- * Catalogue controls component: search input, category selector, sorting options, and reset filters.
+ * Catalogue controls component: search input, category tuner, sorting options, and reset filters.
  * Fully accessible with explicit labels, keyboard support and ARIA attributes (SCRUM-25).
  */
 export default function CatalogControls({
@@ -16,14 +22,61 @@ export default function CatalogControls({
   isLoading = false,
 }) {
   const hasActiveFilters = Boolean(search.trim() || categoryId || sort)
+  const tuned = Math.max(0, STATIONS.findIndex((station) => station.value === categoryId))
 
   return (
-    <div className="catalog-controls-container" aria-label="Catalogue filters and sorting">
+    <div
+      className="catalog-controls-container"
+      aria-label="Catalogue filters and sorting"
+      style={{ '--station': tuned, '--stations': STATIONS.length }}
+    >
       <form
         className="catalog-controls"
         role="search"
         onSubmit={(e) => e.preventDefault()}
       >
+        {/* Category tuner: pick a station on the dial, or turn the knob */}
+        <div className="tuner" role="radiogroup" aria-label="Filter products by category">
+          {STATIONS.map((station, index) => (
+            <label key={station.value} className="tuner-station">
+              <input
+                type="radio"
+                name="catalog-category"
+                value={station.value}
+                checked={index === tuned}
+                onChange={(e) => onCategoryChange(e.target.value)}
+              />
+              <span>{station.name}</span>
+            </label>
+          ))}
+          <span className="tuner-needle" aria-hidden="true" />
+        </div>
+
+        <div className="tuner-knob" aria-hidden="true">
+          <span className="tuner-knob-cap" />
+          <span className="tuner-knob-pointer" />
+          <input
+            type="range"
+            min={0}
+            max={STATIONS.length - 1}
+            step={1}
+            value={tuned}
+            tabIndex={-1}
+            onChange={(e) => onCategoryChange(STATIONS[e.target.value].value)}
+          />
+        </div>
+
+        {/* Results summary / status indicator */}
+        <div className="catalog-status-bar">
+          <span className="catalog-count-text" role="status" aria-live="polite">
+            {isLoading
+              ? 'Updating results...'
+              : totalCount !== null
+                ? `${totalCount} ${totalCount === 1 ? 'product' : 'products'} found`
+                : ''}
+          </span>
+        </div>
+
         {/* Search input with label and clear button */}
         <div className="catalog-control-group catalog-control-search">
           <label htmlFor="catalog-search" className="catalog-label">
@@ -55,29 +108,8 @@ export default function CatalogControls({
           </div>
         </div>
 
-        {/* Category selector */}
-        <div className="catalog-control-group">
-          <label htmlFor="catalog-category" className="catalog-label">
-            Category
-          </label>
-          <select
-            id="catalog-category"
-            className="catalog-select"
-            value={categoryId}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            aria-label="Filter products by category"
-          >
-            <option value="">All Categories</option>
-            {CATEGORIES.map((cat) => (
-              <option key={cat.id} value={String(cat.id)}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
         {/* Sorting options */}
-        <div className="catalog-control-group">
+        <div className="catalog-control-group catalog-control-sort">
           <label htmlFor="catalog-sort" className="catalog-label">
             Sort by
           </label>
@@ -110,17 +142,6 @@ export default function CatalogControls({
           </div>
         )}
       </form>
-
-      {/* Results summary / status indicator */}
-      <div className="catalog-status-bar">
-        <span className="catalog-count-text" role="status" aria-live="polite">
-          {isLoading
-            ? 'Updating results...'
-            : totalCount !== null
-              ? `${totalCount} ${totalCount === 1 ? 'product' : 'products'} found`
-              : ''}
-        </span>
-      </div>
     </div>
   )
 }
