@@ -107,3 +107,6 @@ node ../scripts/count-tests.js --since <commit>    # new tests since a commit (e
 ```
 
 Unit tests, database/API tests and frontend tests are reported separately. Only `backend unit` and `frontend unit` count as unit tests.
+## Dependency overrides
+
+`backend/package.json` forces `minimatch` ^11.0.8 under `nodemon` (`overrides`), because nodemon 3.1.14 depends on minimatch 10, which has two moderate advisories (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). Remove the override once a nodemon release depends on a fixed minimatch. Do not use `npm audit fix --force`: it downgrades nodemon (SCRUM-79).
