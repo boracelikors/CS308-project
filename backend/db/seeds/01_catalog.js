@@ -4,7 +4,7 @@
 //
 // Safe to run repeatedly: rows are upserted by fixed ID, so a second run
 // produces the same catalogue without duplicates. IDs 1-6 match the Sprint 1
-// sample-products.json records (same names and prices).
+// sample-products.json records (same names, prices and images).
 
 const CATEGORIES = [
   { id: 1, name: "Speakers" },
