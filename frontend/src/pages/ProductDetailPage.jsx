@@ -181,7 +181,7 @@ export default function ProductDetailPage({ productId }) {
             The product you requested (ID: {productId}) does not exist or has been removed from sale.
           </p>
           <a href="/" className="collection-link">
-            ← Return to catalogue
+            Return to catalogue
           </a>
         </div>
       </div>
@@ -256,49 +256,40 @@ export default function ProductDetailPage({ productId }) {
     : null
 
   return (
-    <div className="product-detail-page">
+    <div className="product-detail-page" data-ink={Number(product.categoryId) % 6}>
       {/* Breadcrumb Navigation */}
       <nav className="detail-breadcrumb" aria-label="Breadcrumb">
         <a href="/" className="detail-back-link">
-          ← Back to collection
+          Back to collection
         </a>
       </nav>
 
       <article className="product-detail-layout" aria-labelledby="detail-title">
-        {/* Left Column: Image Area */}
+        {/* Left Column: record sleeve with the product photo */}
         <div className="detail-media">
-          <div className="detail-image-wrap">
-            {imageSrc && !imageError ? (
-              <img
-                src={imageSrc}
-                alt={name}
-                className="detail-image"
-                onError={() => setImageError(true)}
-              />
-            ) : (
-              <div className="detail-placeholder" aria-hidden="true">
-                <DetailCategoryIcon category={category} />
-                <span className="placeholder-category">{category || 'Audio Equipment'}</span>
+          <div className={`record record--open ${isOutOfStock ? 'product-card--out-of-stock' : ''}`}>
+            <span className="record-disc" aria-hidden="true" />
+            <div className="record-sleeve">
+              <div className="record-art">
+                {imageSrc && !imageError ? (
+                  <img
+                    src={imageSrc}
+                    alt={name}
+                    className="record-image"
+                    onError={() => setImageError(true)}
+                  />
+                ) : (
+                  <div className="record-placeholder" aria-hidden="true">
+                    <DetailCategoryIcon category={category} />
+                  </div>
+                )}
               </div>
-            )}
-
-            <div className="detail-badges">
-              {category && <span className="product-card-badge">{category}</span>}
-              {isOutOfStock && (
-                <span className="product-stock-badge product-stock-badge--out">Out of stock</span>
-              )}
-              {isLowStock && (
-                <span className="product-stock-badge product-stock-badge--low">
-                  Only {stock} left
-                </span>
-              )}
             </div>
           </div>
         </div>
 
         {/* Right Column: Information & Actions */}
         <div className="detail-info">
-          <p className="detail-category eyebrow">{category}</p>
           <h1 id="detail-title" className="detail-title">
             {name}
           </h1>
@@ -307,52 +298,9 @@ export default function ProductDetailPage({ productId }) {
             <span className="detail-price">
               {formattedPrice} <span className="currency">{currency}</span>
             </span>
-          </div>
-
-          <div className="detail-description-section">
-            <h2 className="detail-section-title">Overview</h2>
-            <p className="detail-description">{description}</p>
-          </div>
-
-          {/* Full R9 Product Specifications */}
-          <div className="detail-specs-section">
-            <h2 className="detail-section-title">Specifications</h2>
-            <dl className="specs-list">
-              <div className="spec-row">
-                <dt className="spec-label">Category</dt>
-                <dd className="spec-value">{category}</dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Product ID</dt>
-                <dd className="spec-value">{id}</dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Model</dt>
-                <dd className="spec-value">{model || '—'}</dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Serial Number</dt>
-                <dd className="spec-value">{serialNumber || '—'}</dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Stock Status</dt>
-                <dd className={`spec-value ${isOutOfStock ? 'spec-value--out' : ''}`}>
-                  {isOutOfStock
-                    ? 'Out of stock'
-                    : stock !== null
-                      ? `${stock} units available`
-                      : 'In stock'}
-                </dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Warranty</dt>
-                <dd className="spec-value">{warrantyStatus || '—'}</dd>
-              </div>
-              <div className="spec-row">
-                <dt className="spec-label">Distributor</dt>
-                <dd className="spec-value">{distributor || '—'}</dd>
-              </div>
-            </dl>
+            <span className={`stock-label ${isOutOfStock ? 'stock-label--out' : isLowStock ? 'stock-label--low' : 'stock-label--available'}`}>
+              {isOutOfStock ? 'Out of stock' : isLowStock ? `Only ${stock} left` : 'In stock'}
+            </span>
           </div>
 
           {/* Purchase Actions & Quantity Selector */}
@@ -433,9 +381,56 @@ export default function ProductDetailPage({ productId }) {
               </div>
             )}
           </div>
+
+          <div className="detail-description-section">
+            <h2 className="detail-section-title">Overview</h2>
+            <p className="detail-description">{description}</p>
+          </div>
+
+          {/* Full R9 Product Specifications */}
+          <div className="detail-specs-section">
+            <h2 className="detail-section-title">Specifications</h2>
+            <dl className="specs-list">
+              <div className="spec-row">
+                <dt className="spec-label">Category</dt>
+                <dd className="spec-value">{category}</dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Product ID</dt>
+                <dd className="spec-value">{id}</dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Model</dt>
+                <dd className="spec-value">{model || '—'}</dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Serial Number</dt>
+                <dd className="spec-value">{serialNumber || '—'}</dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Stock Status</dt>
+                <dd className={`spec-value ${isOutOfStock ? 'spec-value--out' : ''}`}>
+                  {isOutOfStock
+                    ? 'Out of stock'
+                    : stock !== null
+                      ? `${stock} units available`
+                      : 'In stock'}
+                </dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Warranty</dt>
+                <dd className="spec-value">{warrantyStatus || '—'}</dd>
+              </div>
+              <div className="spec-row">
+                <dt className="spec-label">Distributor</dt>
+                <dd className="spec-value">{distributor || '—'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <ProductReviews productId={id} />
         </div>
       </article>
-      <ProductReviews productId={id} />
     </div>
   )
 }

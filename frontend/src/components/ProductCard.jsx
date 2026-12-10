@@ -124,66 +124,53 @@ export default function ProductCard({ product }) {
 
   return (
     <article
-      className={`product-card ${isOutOfStock ? 'product-card--out-of-stock' : ''}`}
+      className={`product-card product-card--type-${Number(id) % 4} ${isOutOfStock ? 'product-card--out-of-stock' : ''}`}
+      data-ink={Number(product.categoryId) % 6}
       aria-label={`${name} - ${formattedPrice} ${currency}${isOutOfStock ? ' (Out of stock)' : ''}`}
     >
-      {/* Image area with fallback placeholder and badges */}
-      <div className="product-card-image-wrap">
-        <a href={`/products/${id}`} className="product-card-image-link" aria-label={`View details for ${name}`}>
-          {imageSrc && !imageError ? (
-            <img
-              src={imageSrc}
-              alt={name}
-              className="product-card-image"
-              loading="lazy"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="product-card-placeholder" aria-hidden="true">
-              <CategoryIcon category={category} />
-              <span className="placeholder-category">{category || 'Audio'}</span>
-            </div>
-          )}
-        </a>
-
-        <div className="product-card-badges">
-          {category && <span className="product-card-badge">{category}</span>}
-          {isOutOfStock && (
-            <span className="product-stock-badge product-stock-badge--out">Out of stock</span>
-          )}
-          {isLowStock && (
-            <span className="product-stock-badge product-stock-badge--low">
-              Only {stockCount} left
-            </span>
-          )}
+      {/* Record sleeve: product photo in the category ink, with the record behind it */}
+      <div className="record">
+        <span className="record-disc" aria-hidden="true" />
+        <div className="record-sleeve">
+          <h3 className="product-card-name" title={name}>
+            <a href={`/products/${id}`} className="product-card-link">
+              {name}
+            </a>
+          </h3>
+          <div className="record-art">
+            {imageSrc && !imageError ? (
+              <img
+                src={imageSrc}
+                alt=""
+                className="record-image"
+                loading="lazy"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="record-placeholder" aria-hidden="true">
+                <CategoryIcon category={category} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Card Details */}
       <div className="product-card-details">
-        <h3 className="product-card-name" title={name}>
-          <a href={`/products/${id}`} className="product-card-link">
-            {name}
-          </a>
-        </h3>
-
-        {description && <p className="product-card-description">{description}</p>}
-
-        {/* Stock status announcement */}
-        <div className="product-card-stock-status">
-          {isOutOfStock ? (
-            <span className="stock-label stock-label--out">Out of stock</span>
-          ) : stockCount !== null ? (
-            <span className="stock-label stock-label--available">
-              {isLowStock ? `Low stock (${stockCount} left)` : 'In stock'}
-            </span>
-          ) : null}
-        </div>
-
-        {/* Price display with exact formatting */}
-        <div className="product-card-price-row">
+        <div className="product-card-facts">
+          {/* Price display with exact formatting */}
           <span className="product-card-price">
             {formattedPrice} <span className="currency">{currency}</span>
+          </span>
+          <span className="product-card-stock-status">
+            {category && <span className="product-card-category">{category}</span>}
+            {isOutOfStock ? (
+              <span className="stock-label stock-label--out">Out of stock</span>
+            ) : stockCount !== null ? (
+              <span className={`stock-label ${isLowStock ? 'stock-label--low' : 'stock-label--available'}`}>
+                {isLowStock ? `Only ${stockCount} left` : 'In stock'}
+              </span>
+            ) : null}
           </span>
         </div>
 
@@ -200,6 +187,8 @@ export default function ProductCard({ product }) {
           {cartMessage}
         </p>
         <SaveButton productId={id} productName={name} className="save-control--card" />
+
+        {description && <p className="product-card-description">{description}</p>}
       </div>
     </article>
   )

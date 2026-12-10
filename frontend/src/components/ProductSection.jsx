@@ -3,11 +3,7 @@
 export default function ProductSection({ children }) {
   return (
     <section className="product-section" id="products" aria-labelledby="products-title">
-      <div className="section-heading">
-        <p className="eyebrow">The collection</p>
-        <h2 id="products-title">Explore Our Audio Equipment.</h2>
-        <p>From a quiet listening session to a live performance. Find your sound.</p>
-      </div>
+      <h2 id="products-title" className="sr-only">Explore our audio equipment</h2>
       <div className="product-content">
         {children ?? (
           <div className="collection-empty">

@@ -24,21 +24,16 @@ export function Home() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
 
-      <main id="main">
+      <main id="main" className="home">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow">For the love of sound</p>
-            <h1 id="hero-title">Listen closely.<br /><span>Feel everything.</span></h1>
-            <p className="hero-description">A home for high-end audio. Explore equipment for your studio, your stage, and your everyday listening.</p>
-            <a className="collection-link" href="#products">Explore the collection <span aria-hidden="true">↗</span></a>
+            <h1 id="hero-title">Listen closely.<br />Feel everything.</h1>
+            <div className="hero-foot">
+              <p className="hero-description">A home for high-end audio. Explore equipment for your studio, your stage, and your everyday listening.</p>
+              <a className="collection-link" href="#products">Explore the collection</a>
+            </div>
           </div>
-          <div className="sound-art" aria-hidden="true">
-            <div className="sound-ring ring-outer" />
-            <div className="sound-ring ring-middle" />
-            <div className="sound-ring ring-inner" />
-            <div className="sound-core" />
-            <span className="sound-caption">Listen. Create. Perform.</span>
-          </div>
+          <div className="hero-art" aria-hidden="true" />
         </section>
         <ProductSection>
           <ProductCatalog />

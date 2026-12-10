@@ -137,7 +137,7 @@ export default function CartPage() {
           <h2>Your cart is currently empty</h2>
           <p>Explore our high-end audio collection and find your sound.</p>
           <a href="/#products" className="collection-link">
-            Explore the collection <span aria-hidden="true">↗</span>
+            Explore the collection
           </a>
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function CartPage() {
       <div className="cart-header-row">
         <h1 className="cart-page-title">Your Cart</h1>
         <a href="/#products" className="continue-shopping-link">
-          ← Continue shopping
+          Continue shopping
         </a>
       </div>
 
@@ -353,7 +353,7 @@ export default function CartPage() {
                 }
               }}
             >
-              {checkoutDest.label} →
+              {checkoutDest.label}
             </a>
 
             <p className="summary-tax-note">Taxes and shipping calculated at checkout.</p>
