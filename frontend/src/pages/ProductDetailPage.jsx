@@ -2,6 +2,7 @@ import ProductReviews from '../reviews/ProductReviews.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { useCart } from '../cart/cartContext.js'
 import { formatPrice } from '../utils/formatPrice.js'
+import SaveButton from '../wishlist/SaveButton.jsx'
 import {
   computeRemainingAllowed,
   getProductStock,
@@ -366,6 +367,8 @@ export default function ProductDetailPage({ productId }) {
                 </button>
               </div>
             )}
+
+            <SaveButton productId={id} productName={name} className="save-control--detail" />
 
             {/* Action Feedback Announcements */}
             {feedback && (
