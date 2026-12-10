@@ -15,6 +15,8 @@ import MergeNotice from './cart/MergeNotice.jsx'
 import CheckoutPage from './checkout/CheckoutPage.jsx'
 import OrderHistoryPage from './orders/OrderHistoryPage.jsx'
 import OrderDetailPage from './orders/OrderDetailPage.jsx'
+import WishlistProvider from './wishlist/WishlistProvider.jsx'
+import WishlistPage from './wishlist/WishlistPage.jsx'
 import './App.css'
 
 export function Home() {
@@ -66,6 +68,7 @@ function ShoppingApp() {
 
   return (
     <CartProvider key={user?.id ?? 'guest'} user={user}>
+      <WishlistProvider key={user?.id ?? 'guest'} user={user}>
       <Header />
       <MergeNotice />
       <Routes>
@@ -75,6 +78,7 @@ function ShoppingApp() {
         <Route path="/profile" element={<Protected><Profile /></Protected>} />
         <Route path="/orders" element={<Protected><OrderHistoryPage user={user} /></Protected>} />
         <Route path="/orders/:id" element={<Protected><OrderRoute user={user} /></Protected>} />
+        <Route path="/saved" element={<Protected><WishlistPage /></Protected>} />
         <Route path="/checkout" element={<Protected><CheckoutPage user={user} defaultAddress={user?.homeAddress} /></Protected>} />
         <Route path="/manager" element={<Protected requiredRole="product_manager"><Outlet /></Protected>}>
           <Route index element={<ManagerHome />} />
@@ -86,6 +90,7 @@ function ShoppingApp() {
         <Route path="/products/:id" element={<ProductRoute />} />
         <Route path="*" element={<section className="account-panel"><h1>Page not found</h1><Link to="/">Return home</Link></section>} />
       </Routes>
+      </WishlistProvider>
     </CartProvider>
   )
 }
