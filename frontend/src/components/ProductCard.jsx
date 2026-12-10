@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCart } from '../cart/cartContext.js'
 import { formatPrice } from '../utils/formatPrice.js'
+import SaveButton from '../wishlist/SaveButton.jsx'
 
 /**
  * Audio category visual icons for placeholder and card artwork
@@ -198,6 +199,7 @@ export default function ProductCard({ product }) {
         <p className="add-to-cart-message" role="status">
           {cartMessage}
         </p>
+        <SaveButton productId={id} productName={name} className="save-control--card" />
       </div>
     </article>
   )
