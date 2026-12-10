@@ -310,6 +310,18 @@
 .footer-brand:hover { text-decoration: underline; }
 .site-footer a:focus-visible { outline-color: #fff; }
 
+/* Small product photos in order, checkout and manager lists */
+.product-thumb { display: inline-block; flex: none; width: 64px; height: 64px; background: var(--silver); overflow: hidden; vertical-align: middle; }
+.product-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.checkout-lines li:has(.product-thumb) { align-items: center; }
+.checkout-lines li > .product-thumb + span { flex: 1; min-width: 0; }
+.manager-items { list-style: none; }
+.manager-items > li { margin-top: 8px; }
+.manager-items .product-thumb { margin-right: 12px; }
+.manager-list > li > .product-thumb { float: left; width: 96px; height: 96px; margin-right: 18px; }
+.manager-list > li { display: flow-root; }
+.manager-page > .product-thumb { width: 180px; height: 180px; margin-bottom: 18px; }
+
 /* Account pages: a sleeve with the page title, and its record, beside the form */
 .account-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); grid-template-rows: auto auto auto auto auto 1fr; column-gap: max(13vw, 48px); align-items: start; padding: 20px var(--page-gutter) 96px; }
 .account-panel > * { grid-column: 2; }
@@ -337,7 +349,7 @@
 .manager-list { margin: 28px 0 0; padding: 0; list-style: none; border-top: 4px solid #000; }
 .manager-list > li { padding: 22px 0; border-bottom: 2px solid #000; }
 .manager-list > li > h2 { margin-bottom: 8px; }
-.manager-items { margin: 14px 0; padding-left: 22px; }
+.manager-items { margin: 14px 0; padding: 0; }
 .manager-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .manager-page > label { display: block; margin-bottom: 6px; font-weight: 600; }
 .manager-page > select { max-width: 560px; }
