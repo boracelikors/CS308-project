@@ -298,6 +298,15 @@ export default function ProductDetailPage({ productId }) {
             <span className="detail-price">
               {formattedPrice} <span className="currency">{currency}</span>
             </span>
+            {/* SCRUM-67: during a sales manager discount, the regular price is shown struck through */}
+            {product.listPrice && (
+              <span className="price-was">
+                <del aria-label={`Regular price ${formatPrice(product.listPrice)} ${currency}`}>
+                  {formatPrice(product.listPrice)} {currency}
+                </del>
+                {product.discountPercent && <span className="discount-badge">−{product.discountPercent}%</span>}
+              </span>
+            )}
             <span className={`stock-label ${isOutOfStock ? 'stock-label--out' : isLowStock ? 'stock-label--low' : 'stock-label--available'}`}>
               {isOutOfStock ? 'Out of stock' : isLowStock ? `Only ${stock} left` : 'In stock'}
             </span>

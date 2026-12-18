@@ -126,7 +126,7 @@ export default function ProductCard({ product }) {
     <article
       className={`product-card product-card--type-${Number(id) % 4} ${isOutOfStock ? 'product-card--out-of-stock' : ''}`}
       data-ink={Number(product.categoryId) % 6}
-      aria-label={`${name} - ${formattedPrice} ${currency}${isOutOfStock ? ' (Out of stock)' : ''}`}
+      aria-label={`${name} - ${formattedPrice} ${currency}${product.listPrice ? `, ${product.discountPercent}% off` : ''}${isOutOfStock ? ' (Out of stock)' : ''}`}
     >
       {/* Record sleeve: product photo in the category ink, with the record behind it */}
       <div className="record">
@@ -162,6 +162,15 @@ export default function ProductCard({ product }) {
           <span className="product-card-price">
             {formattedPrice} <span className="currency">{currency}</span>
           </span>
+          {/* SCRUM-67: during a sales manager discount, the regular price is shown struck through */}
+          {product.listPrice && (
+            <span className="price-was">
+              <del aria-label={`Regular price ${formatPrice(product.listPrice)} ${currency}`}>
+                {formatPrice(product.listPrice)} {currency}
+              </del>
+              {product.discountPercent && <span className="discount-badge">−{product.discountPercent}%</span>}
+            </span>
+          )}
           <span className="product-card-stock-status">
             {category && <span className="product-card-category">{category}</span>}
             {isOutOfStock ? (

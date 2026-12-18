@@ -12,6 +12,8 @@ const PRODUCT_COLUMNS = [
   "p.category_id",
   "c.name as category",
   "p.price",
+  "p.list_price",
+  "dc.rate_percent as discount_percent",
   "p.currency",
   "p.quantity_in_stock",
   "p.warranty_status",
@@ -31,7 +33,10 @@ function toProduct(row) {
     description: row.description,
     category: row.category, // kept as the category name: the Sprint 1 cards already show it
     categoryId: row.category_id,
-    price: row.price,
+    price: row.price, // what customers pay today (the discounted price during a discount)
+    // SCRUM-67: the regular price and the percent off while a discount is active, otherwise null
+    listPrice: row.list_price ?? null,
+    discountPercent: row.discount_percent ?? null,
     currency: row.currency,
     quantityInStock: row.quantity_in_stock,
     inStock: row.quantity_in_stock > 0, // zero-stock products are listed, but cannot be bought
@@ -46,6 +51,7 @@ function toProduct(row) {
 function filteredProducts(db, { search, categoryId }) {
   const query = db("products as p")
     .join("categories as c", "c.id", "p.category_id")
+    .leftJoin("discount_campaigns as dc", "dc.id", "p.discount_campaign_id")
     .where("p.is_active", true)
     .andWhere("c.is_active", true); // removed categories never show products (none can be on sale)
 
@@ -109,6 +115,7 @@ async function listProducts(db, { search, categoryId, sort, page, pageSize }) {
 async function getProduct(db, id) {
   const row = await db("products as p")
     .join("categories as c", "c.id", "p.category_id")
+    .leftJoin("discount_campaigns as dc", "dc.id", "p.discount_campaign_id")
     .where({ "p.id": id, "p.is_active": true })
     .first(PRODUCT_COLUMNS);
   return row ? toProduct(row) : null;

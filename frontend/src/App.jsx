@@ -17,6 +17,7 @@ import OrderHistoryPage from './orders/OrderHistoryPage.jsx'
 import OrderDetailPage from './orders/OrderDetailPage.jsx'
 import WishlistProvider from './wishlist/WishlistProvider.jsx'
 import WishlistPage from './wishlist/WishlistPage.jsx'
+import SalesDiscountPage from './sales/SalesDiscountPage.jsx'
 import './App.css'
 
 export function Home() {
@@ -81,6 +82,7 @@ function ShoppingApp() {
           <Route path="comments" element={<ManagerPage key="comments" kind="comments" />} />
           <Route path="stock" element={<ManagerInventory />} />
         </Route>
+        <Route path="/sales" element={<Protected requiredRole="sales_manager"><SalesDiscountPage /></Protected>} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/products/:id" element={<ProductRoute />} />
         <Route path="*" element={<section className="account-panel"><h1>Page not found</h1><Link to="/">Return home</Link></section>} />
