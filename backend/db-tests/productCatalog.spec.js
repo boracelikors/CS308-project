@@ -70,6 +70,8 @@ test("lists every seeded product with all agreed fields and pagination metadata"
     category: "Speakers",
     categoryId: seed.category_id,
     price: seed.price,
+    listPrice: null, // no discount (SCRUM-67)
+    discountPercent: null,
     currency: "TRY",
     quantityInStock: seed.quantity_in_stock,
     inStock: seed.quantity_in_stock > 0,

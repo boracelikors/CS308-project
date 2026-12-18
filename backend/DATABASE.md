@@ -106,7 +106,10 @@ erDiagram
 | `order_items.id` doubles as the delivery ID | The R12 delivery list is a join of `order_items` and `orders`; no duplicated delivery table to keep in sync. |
 | FULLTEXT index on `products(name, description)`; indexes on `price`, `category_id` | Search and sorting (R7). |
 
-Not included yet (owned by other tasks): discounts/cost (sales manager, later sprint; the team still has to agree the kuruş rounding rule for discounted prices), reviews, refunds, wishlist, support chat. Each should be a new migration; never edit a migration that has been merged.
+| Discounts (SCRUM-67): `products.price` is the price paid today; `products.list_price` + `discount_campaign_id` are set only while a discount is active | Catalogue, sorting, cart and checkout use the discounted price unchanged. Ending a campaign copies `list_price` back. `order_items.unit_price` keeps the purchase-time price. Rounding rule: nearest kuruş, half up. See [docs/sprint-4-discounts.md](../docs/sprint-4-discounts.md). |
+| `discount_notifications (campaign_id, customer_id, product_id)` unique | Outbox written in the discount transaction: one wishlist email per campaign, customer and product, also when the request is repeated. |
+
+Not included yet (owned by other tasks): product cost, refunds, support chat. Each should be a new migration; never edit a migration that has been merged.
 
 ## Seed data (SCRUM-21)
 

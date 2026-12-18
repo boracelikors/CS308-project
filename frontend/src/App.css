@@ -109,6 +109,11 @@
 .currency { font-size: 0.62em; font-weight: 500; letter-spacing: 0; }
 .product-card-stock-status { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 15px; }
 .product-card-category { color: var(--color-text-muted); }
+/* SCRUM-67: discounted price — the regular price struck through with the percent off */
+.price-was { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 15px; color: var(--color-text-muted); }
+.price-was del { text-decoration-thickness: 2px; }
+.discount-badge { padding: 2px 8px; background: var(--red); color: #000; font-weight: 800; }
+.detail-price-box .price-was { font-size: 18px; }
 .stock-label--low { color: var(--color-accent); font-weight: 700; }
 .stock-label--out { font-weight: 700; }
 .add-to-cart, .add-to-cart-btn { min-height: 48px; padding: 0 22px; border: 0; border-radius: 0; background: #000; color: #fff; font-weight: 700; cursor: pointer; }
@@ -342,6 +347,23 @@
 .manager-page > label { display: block; margin-bottom: 6px; font-weight: 600; }
 .manager-page > select { max-width: 560px; }
 .manager-page .review-editor { display: grid; gap: 10px; max-width: 560px; margin-top: 18px; }
+/* SCRUM-67: sales manager discount screen */
+.discount-form { display: grid; gap: 10px; max-width: 760px; margin-top: 28px; }
+.discount-form > label { font-weight: 600; }
+.discount-form > input { max-width: 200px; }
+.discount-products { margin: 12px 0 0; padding: 0; border: 0; }
+.discount-products legend { margin-bottom: 6px; font-weight: 600; }
+.discount-products ul { margin: 0; padding: 0; list-style: none; border-top: 2px solid #000; }
+.discount-product { border-bottom: 1px solid #0003; }
+.discount-product label { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; padding: 10px 0; cursor: pointer; }
+.manager-page .discount-product input[type='checkbox'] { grid-row: span 2; width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: #000; }
+.discount-product-name { font-weight: 700; }
+.discount-product-meta { color: var(--color-text-muted); font-size: 15px; }
+.discount-product-meta strong { color: #000; }
+.discount-product--on-sale label { cursor: not-allowed; }
+.field-error { color: #b3261e; font-weight: 600; }
+.discount-campaigns { margin-top: 48px; }
+.manager-page .discount-refresh { margin-top: 8px; }
 .review-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-meta { color: var(--color-text-muted); }
 button:focus-visible, input:focus-visible { outline: 3px solid #000; outline-offset: 3px; }

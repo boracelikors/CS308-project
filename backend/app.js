@@ -16,6 +16,8 @@ const { createReviewRouter, createModerationRouter } = require("./reviews/review
 const { createInvoiceRouter } = require("./invoices/invoiceRoutes");
 const { createMailer } = require("./invoices/mailer");
 const { sendInvoiceEmail } = require("./invoices/invoiceEmail");
+const { createSalesRouter } = require("./discounts/discountRoutes");
+const { deliverCampaignNotifications } = require("./discounts/discountNotifications");
 
 // bank defaults to the test-only mock bank; tests may pass their own bank and mailer
 function createApp({
@@ -101,6 +103,18 @@ function createApp({
 
   // GET /orders/:id/invoice, GET /orders/:id/invoice/pdf, POST /orders/:id/invoice/email (SCRUM-36)
   app.use("/orders", createInvoiceRouter({ db, mailer }));
+
+  // SCRUM-67: sales manager discounts. The wishlist emails a new discount queued are sent
+  // after the response, like the invoice email; without SMTP they stay "pending" and the
+  // sales manager screen can send them later.
+  const storeUrl = allowedOrigins[0];
+  const emailDiscount = (campaignId) => {
+    if (!mailer.configured) return;
+    deliverCampaignNotifications(db, mailer, campaignId, { storeUrl }).catch((err) =>
+      console.error(`Discount emails for campaign ${campaignId} failed: ${err.code || err.name}`)
+    );
+  };
+  app.use("/sales", createSalesRouter({ db, mailer, storeUrl, onCampaignCreated: emailDiscount }));
 
   // Must stay after all routes: unhandled errors become { error: { code, message } }
   app.use(errorHandler);
