@@ -7,6 +7,7 @@ export default function ManagerNav() {
       <NavLink to="/manager/deliveries">Deliveries</NavLink>
       <NavLink to="/manager/comments">Comments</NavLink>
       <NavLink to="/manager/stock">Stock</NavLink>
+      <NavLink to="/manager/catalogue">Catalogue</NavLink>
     </nav>
   )
 }

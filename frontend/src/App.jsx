@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Outlet, Route, Routes, useParams } from 'react-router-dom'
 import { SessionProvider, Protected } from './auth/Session.jsx'
 import { AccountForm, Profile } from './auth/Account.jsx'
+import ManagerCatalogue from './manager/ManagerCatalogue.jsx'
 import ManagerInventory from './manager/ManagerInventory.jsx'
 import ManagerPage from './manager/ManagerPage.jsx'
 import ManagerHome from './manager/ManagerHome.jsx'
@@ -81,6 +82,7 @@ function ShoppingApp() {
           <Route path="deliveries" element={<ManagerPage key="deliveries" kind="deliveries" />} />
           <Route path="comments" element={<ManagerPage key="comments" kind="comments" />} />
           <Route path="stock" element={<ManagerInventory />} />
+          <Route path="catalogue" element={<ManagerCatalogue />} />
         </Route>
         <Route path="/sales" element={<Protected requiredRole="sales_manager"><SalesDiscountPage /></Protected>} />
         <Route path="/cart" element={<CartPage />} />
