@@ -1,16 +1,13 @@
-import { CATEGORIES, SORT_OPTIONS } from '../catalog/catalogQuery.js'
-
-// Stations on the tuner dial: "All" plus one per category, in the same order as the category list.
-const STATIONS = [
-  { value: '', name: 'All' },
-  ...CATEGORIES.map((cat) => ({ value: String(cat.id), name: cat.name })),
-]
+import { SORT_OPTIONS, buildStations } from '../catalog/catalogQuery.js'
 
 /**
  * Catalogue controls component: search input, category tuner, sorting options, and reset filters.
  * Fully accessible with explicit labels, keyboard support and ARIA attributes (SCRUM-25).
  */
 export default function CatalogControls({
+  categories = [],
+  categoriesFailed = false,
+  onCategoriesRetry,
   search = '',
   onSearchChange,
   categoryId = '',
@@ -22,13 +19,15 @@ export default function CatalogControls({
   isLoading = false,
 }) {
   const hasActiveFilters = Boolean(search.trim() || categoryId || sort)
-  const tuned = Math.max(0, STATIONS.findIndex((station) => station.value === categoryId))
+  const stations = buildStations(categories)
+  // The needle rests on "All" while the categories load, or when the URL names a removed category
+  const tuned = Math.max(0, stations.findIndex((station) => station.value === categoryId))
 
   return (
     <div
       className="catalog-controls-container"
       aria-label="Catalogue filters and sorting"
-      style={{ '--station': tuned, '--stations': STATIONS.length }}
+      style={{ '--station': tuned, '--stations': stations.length }}
     >
       <form
         className="catalog-controls"
@@ -37,13 +36,13 @@ export default function CatalogControls({
       >
         {/* Category tuner: pick a station on the dial, or turn the knob */}
         <div className="tuner" role="radiogroup" aria-label="Filter products by category">
-          {STATIONS.map((station, index) => (
+          {stations.map((station) => (
             <label key={station.value} className="tuner-station">
               <input
                 type="radio"
                 name="catalog-category"
                 value={station.value}
-                checked={index === tuned}
+                checked={station.value === categoryId}
                 onChange={(e) => onCategoryChange(e.target.value)}
               />
               <span>{station.name}</span>
@@ -58,11 +57,11 @@ export default function CatalogControls({
           <input
             type="range"
             min={0}
-            max={STATIONS.length - 1}
+            max={stations.length - 1}
             step={1}
             value={tuned}
             tabIndex={-1}
-            onChange={(e) => onCategoryChange(STATIONS[e.target.value].value)}
+            onChange={(e) => onCategoryChange(stations[e.target.value].value)}
           />
         </div>
 
@@ -75,6 +74,14 @@ export default function CatalogControls({
                 ? `${totalCount} ${totalCount === 1 ? 'product' : 'products'} found`
                 : ''}
           </span>
+          {categoriesFailed && (
+            <p className="catalog-categories-error" role="alert">
+              Categories could not be loaded.{' '}
+              <button type="button" className="catalog-reset-btn" onClick={onCategoriesRetry}>
+                Retry
+              </button>
+            </p>
+          )}
         </div>
 
         {/* Search input with label and clear button */}

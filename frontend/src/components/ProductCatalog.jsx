@@ -7,7 +7,7 @@ import {
   parseCatalogParams,
   parsePaginationHeaders,
 } from '../catalog/catalogQuery.js'
-
+import { useCategories } from '../catalog/useCategories.js'
 import { apiRequest } from '../api/request.js'
 
 export default function ProductCatalog() {
@@ -16,6 +16,7 @@ export default function ProductCatalog() {
     ? parseCatalogParams(window.location.search)
     : { search: '', categoryId: '', sort: '', page: 1 }
 
+  const categories = useCategories()
   const [searchInput, setSearchInput] = useState(initialParams.search)
   const [filters, setFilters] = useState({
     search: initialParams.search,
@@ -209,6 +210,9 @@ export default function ProductCatalog() {
     <div className="catalogue-wrapper">
       {/* 1. Filter and sorting controls */}
       <CatalogControls
+        categories={categories.categories}
+        categoriesFailed={categories.status === 'error'}
+        onCategoriesRetry={categories.reload}
         search={searchInput}
         onSearchChange={handleSearchChange}
         categoryId={filters.categoryId}

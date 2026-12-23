@@ -82,7 +82,7 @@ Removing never deletes rows. Orders, invoices, reviews and ratings point to prod
 
 ## Notes for the manager screens
 
-- The catalogue filter in `frontend/src/catalog/catalogQuery.js` still uses a fixed list of six categories. Read `GET /categories` instead so new and removed categories show up.
+- The catalogue filter reads `GET /categories` (`frontend/src/catalog/useCategories.js`), so new and removed categories show up the next time the storefront is opened.
 - `DELETE` answers `204` with no body; do not call `response.json()` on it.
 - Product cost for profit calculations (R11) is not part of this task. It can be added when the sales-manager reports are built.
 

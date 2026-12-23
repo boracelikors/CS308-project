@@ -50,6 +50,7 @@ function createBackend() {
       backend.session = null
       return respond(204, null)
     }
+    if (pathname === '/categories') return respond(200, { categories: [] })
     if (pathname === '/products') {
       return respond(200, PRODUCTS, { 'X-Total-Count': '3', 'X-Page': '1', 'X-Page-Size': '20', 'X-Total-Pages': '1' })
     }
