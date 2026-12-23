@@ -15,3 +15,9 @@ export function addCategory(name) {
 export function removeCategory(id) {
   return apiRequest(`/manager/categories/${id}`, { method: 'DELETE' })
 }
+
+// body: every product field of the contract. Returns the product in the GET /products/:id shape
+export async function addProduct(body) {
+  const { product } = await apiRequest('/manager/products', { method: 'POST', body })
+  return product
+}
