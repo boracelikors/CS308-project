@@ -21,3 +21,8 @@ export async function addProduct(body) {
   const { product } = await apiRequest('/manager/products', { method: 'POST', body })
   return product
 }
+
+// Takes the product off sale. Orders, invoices and reviews keep their data
+export function removeProduct(id) {
+  return apiRequest(`/manager/products/${id}`, { method: 'DELETE' })
+}

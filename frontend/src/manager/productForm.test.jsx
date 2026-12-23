@@ -11,7 +11,7 @@ let backend
 let visitor
 
 beforeEach(async () => {
-  backend = { posts: [], categoryLoads: 0, answer: null }
+  backend = { posts: [], categoryLoads: 0, productLoads: 0, answer: null }
   vi.stubGlobal('fetch', vi.fn(async (address, { method = 'GET', body } = {}) => {
     const { pathname } = new URL(address)
     if (pathname === '/auth/me') return Response.json({ user: { id: 10, name: 'Demo Manager', role: 'product_manager' } })
@@ -24,6 +24,7 @@ beforeEach(async () => {
       backend.posts.push(JSON.parse(body))
       return backend.answer ? backend.answer() : Response.json({ product: { id: 42, ...JSON.parse(body) } }, { status: 201 })
     }
+    if (pathname === '/products') backend.productLoads += 1
     return Response.json([])
   }))
   window.history.replaceState(null, '', '/manager/catalogue')
@@ -56,6 +57,7 @@ async function fill() {
 test('a complete form adds the product, links to it and is ready for the next one', async () => {
   await fill()
   expect(screen.getByAltText('Preview: speaker').getAttribute('src')).toBe('/images/speaker.jpg')
+  const before = backend.productLoads
   await submit()
   expect((await screen.findByRole('link', { name: 'See it in the storefront' })).getAttribute('href')).toBe('/products/42')
   expect(backend.posts).toEqual([{
@@ -63,8 +65,8 @@ test('a complete form adds the product, links to it and is ready for the next on
     price: '1499.90', quantityInStock: 5, warrantyStatus: '2 years', distributor: 'Demo Audio', image: 'speaker.jpg',
   }])
   expect(field('Product name').value).toBe('')
-  // The product count of the category changed
-  await waitFor(() => expect(backend.categoryLoads).toBe(2))
+  // The product list and the product count of the category changed
+  await waitFor(() => expect([backend.categoryLoads, backend.productLoads]).toEqual([2, before + 1]))
 })
 
 test('an empty form is refused without a request and focus moves to the first field', async () => {

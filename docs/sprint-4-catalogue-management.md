@@ -80,6 +80,17 @@ Removing never deletes rows. Orders, invoices, reviews and ratings point to prod
 | 409 | `CATEGORY_NAME_TAKEN` | An active category already has this name; `categoryId` names it |
 | 409 | `CATEGORY_NOT_EMPTY` | The category still has products on sale; `productCount` says how many |
 
+## Manager screen
+
+**Product manager → Catalogue** (`/manager/catalogue`, code in `frontend/src/manager/`) adds and removes categories and products. Other roles see "Access denied", and guests are sent to sign in. The server checks the role again on every request.
+
+- Every form checks its fields first and shows the server's answer next to the field it belongs to.
+- **Remove** asks for confirmation and says what it means. A category with products on sale has no Remove button.
+- The picture of a product is chosen from `frontend/public/images/`. To offer a new picture, add the file there and its name to `PRODUCT_IMAGES` in `productFormLogic.js`.
+- If the answer to a request is lost, the lists are loaded again or the form is kept. Sending the same product twice is safe because serial numbers are unique.
+
+To try it: add a category, add a product to it, and open the storefront: both are there. Then remove the product, remove the category, and check that both are gone.
+
 ## Notes for the manager screens
 
 - The catalogue filter reads `GET /categories` (`frontend/src/catalog/useCategories.js`), so new and removed categories show up the next time the storefront is opened.
