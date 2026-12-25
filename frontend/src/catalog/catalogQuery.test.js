@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  CATEGORIES,
   DEFAULT_PAGE_SIZE,
   SORT_OPTIONS,
   buildCatalogQuery,
+  buildStations,
   filterAndSortProducts,
   parseCatalogParams,
   parsePaginationHeaders,
 } from './catalogQuery.js'
 
 describe('catalog constants', () => {
-  it('defines 6 standard audio categories matching database seeds', () => {
-    assert.equal(CATEGORIES.length, 6)
-    assert.deepEqual(
-      CATEGORIES.map((c) => c.name),
-      ['Speakers', 'Soundbars', 'Subwoofers', 'Microphones', 'Headphones', 'DJ Controllers'],
-    )
+  it('puts "All" first on the dial, then every category in server order', () => {
+    assert.deepEqual(buildStations([{ id: 6, name: 'DJ Controllers' }, { id: 9, name: 'Turntables' }]), [
+      { value: '', name: 'All' },
+      { value: '6', name: 'DJ Controllers' },
+      { value: '9', name: 'Turntables' },
+    ])
+  })
+
+  it('keeps only "All" on the dial while there are no categories', () => {
+    assert.deepEqual(buildStations(), [{ value: '', name: 'All' }])
   })
 
   it('defines the 4 supported sort options', () => {

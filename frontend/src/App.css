@@ -37,17 +37,17 @@
 .catalog-controls { display: grid; grid-template: 'dial dial dial dial dial' auto 'knob search sort reset count' auto / auto minmax(180px, 1fr) auto auto auto; gap: 26px 32px; align-items: end; padding: 28px 2vw; }
 
 .tuner { --pad: 34px; grid-area: dial; position: relative; display: grid; grid-template-columns: repeat(var(--stations), minmax(0, 1fr)); padding: 10px var(--pad); border-radius: 8px; background: linear-gradient(#1d262b, #0c1114 22%); box-shadow: inset 0 3px 12px #000, 0 0 0 3px #a3aaae, 0 0 0 4px #fff; color: #bfeaff; }
-.tuner-station { position: relative; padding: 14px 2px 52px; font-size: clamp(16px, 1.35vw, 21px); font-weight: 600; font-stretch: 92%; line-height: 1.2; text-align: center; opacity: 0.74; cursor: pointer; }
+.tuner-station { position: relative; padding: 14px 2px 52px; font-size: clamp(16px, 1.35vw, 21px); font-weight: 600; font-stretch: 92%; line-height: 1.2; text-align: center; overflow-wrap: anywhere; opacity: 0.74; cursor: pointer; }
 .tuner-station input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tuner-station:is(:hover, :has(:checked)) { opacity: 1; }
 .tuner-station:has(:checked) { color: #fff; text-shadow: 0 0 14px #4cc3f0, 0 0 4px #4cc3f0; }
 .tuner-station:has(:focus-visible) { outline: 2px solid #bfeaff; outline-offset: -2px; border-radius: 4px; }
 /* one scale across the whole glass, ten ticks per station */
 .tuner::after { content: ''; position: absolute; inset: auto var(--pad) 18px; height: 20px; background: linear-gradient(90deg, #bfeaff8c 1px, transparent 1px) 0 0 / calc(100% / (var(--stations) * 10)) 100% repeat-x; pointer-events: none; }
-.tuner-needle { position: absolute; z-index: 1; top: 54px; bottom: 8px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--station) + 0.5) / var(--stations)); width: 3px; margin-left: -1px; background: var(--red); box-shadow: 0 0 10px var(--red); pointer-events: none; transition: left 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.tuner-needle { position: absolute; z-index: 1; bottom: 8px; height: 46px; left: calc(var(--pad) + (100% - 2 * var(--pad)) * (var(--station) + 0.5) / var(--stations)); width: 3px; margin-left: -1px; background: var(--red); box-shadow: 0 0 10px var(--red); pointer-events: none; transition: left 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
 
-/* brushed metal knob: 45 degrees per station; drag it sideways to turn */
-.tuner-knob { --turn: calc((var(--station) - (var(--stations) - 1) / 2) * 45deg); grid-area: knob; position: relative; width: 118px; max-width: 100%; margin: 4px; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 10px 18px #0007, 0 0 0 4px #7d8589; }
+/* brushed metal knob: 45 degrees per station, less when more than seven stations share the 270 degree sweep; drag it sideways to turn */
+.tuner-knob { --turn: calc((var(--station) - (var(--stations) - 1) / 2) * min(45deg, 270deg / max(1, var(--stations) - 1))); grid-area: knob; position: relative; width: 118px; max-width: 100%; margin: 4px; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 10px 18px #0007, 0 0 0 4px #7d8589; }
 .tuner-knob > * { position: absolute; inset: 0; border-radius: 50%; }
 .tuner-knob-cap { background: radial-gradient(circle, transparent 0 53%, #0003 54%, transparent 60%), conic-gradient(from 20deg, #f7f8f8, #a6adb1, #f4f5f6, #9aa2a6, #fff, #a9b0b4, #f1f3f4, #9fa7ab, #f7f8f8); box-shadow: inset 0 0 0 2px #fff; }
 .tuner-knob-cap, .tuner-knob-pointer { rotate: var(--turn); transition: rotate 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); }
@@ -70,6 +70,7 @@
 .catalog-input::-webkit-search-cancel-button { display: none; }
 .catalog-select { min-width: 200px; padding-right: 36px; background: #f7f8f8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center; cursor: pointer; }
 .catalog-clear-btn { position: absolute; right: 0; display: grid; place-items: center; width: 44px; height: 48px; border: 0; background: none; color: #000; font-size: 24px; cursor: pointer; }
+.catalog-categories-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font-weight: 600; }
 .catalog-reset-btn { min-height: 48px; padding: 0 18px; border: 0; border-radius: 4px; background: #000; color: #fff; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .catalog-reset-btn:hover { background: var(--red); color: #000; }
 .catalog-controls :is(select, button, .catalog-input):focus-visible { outline: 3px solid #000; outline-offset: 2px; }
@@ -347,6 +348,31 @@
 .manager-page > label { display: block; margin-bottom: 6px; font-weight: 600; }
 .manager-page > select { max-width: 560px; }
 .manager-page .review-editor { display: grid; gap: 10px; max-width: 560px; margin-top: 18px; }
+/* Product manager catalogue screen */
+.catalogue-section { margin-top: 28px; }
+.catalogue-form { display: grid; gap: 10px; max-width: 560px; margin: 14px 0; }
+.catalogue-form > label { font-weight: 600; }
+.catalogue-section + .catalogue-section { margin-top: 64px; }
+.catalogue-jump a { margin-left: 10px; }
+.manager-page .product-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px 24px; max-width: none; }
+.product-form > :is(h3, button, .catalogue-field--wide) { grid-column: 1 / -1; }
+.product-form > h3 { font-size: 22px; }
+.catalogue-field { display: grid; gap: 6px; align-content: start; }
+.catalogue-field > label { font-weight: 600; }
+.catalogue-field > .catalogue-note { font-size: 15px; }
+.product-form-picture { width: 120px; aspect-ratio: 1; object-fit: cover; }
+.manager-page .catalogue-form [aria-invalid='true'] { border-color: var(--color-error); }
+.catalogue-feedback { scroll-margin: 120px; }
+.catalogue-feedback:focus { outline: none; }
+.catalogue-success { padding: 12px 16px; border-left: 6px solid #000; background: #e7eaeb; font-weight: 600; }
+.catalogue-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.catalogue-list :is(h3, h4) { overflow-wrap: anywhere; }
+.catalogue-list h4 { margin: 0 0 4px; font-size: 18px; font-weight: 800; line-height: 1.2; }
+.catalogue-products { margin-top: 48px; }
+.catalogue-products > h3 { margin-bottom: 14px; font-size: 22px; }
+.catalogue-note { color: var(--color-text-muted); }
+.remove-question { flex-basis: 100%; padding: 16px; border: 2px solid #000; }
+.manager-page .button-quiet { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
 /* SCRUM-67: sales manager discount screen */
 .discount-form { display: grid; gap: 10px; max-width: 760px; margin-top: 28px; }
 .discount-form > label { font-weight: 600; }
@@ -399,8 +425,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #000; outline-off
   .hero-art { inset: 33vw 0 auto; width: 100%; height: 56vw; }
   /* the dial stands upright, so every station stays readable and easy to tap */
   .catalog-controls { grid-template: 'dial knob' auto 'count count' auto 'search search' auto 'sort sort' auto 'reset reset' auto / minmax(0, 1fr) clamp(84px, 100vw - 252px, 124px); gap: 16px 14px; padding: 18px; }
-  .tuner { grid-template-columns: 1fr; margin: 0; padding: 10px 8px; }
-  .tuner-station { display: grid; align-items: center; min-height: 44px; padding: 0 0 0 42px; font-size: 18px; font-stretch: 80%; text-align: left; white-space: nowrap; }
+  .tuner { grid-template-columns: 1fr; grid-auto-rows: 1fr; margin: 0; padding: 10px 8px; }
+  .tuner-station { display: grid; align-items: center; min-height: 44px; padding: 0 0 0 42px; font-size: 18px; font-stretch: 80%; text-align: left; }
   .tuner::after { inset: 10px auto 10px 10px; width: 14px; height: auto; background: linear-gradient(#bfeaff8c 1px, transparent 1px) 0 0 / 100% calc(100% / (var(--stations) * 5)) repeat-y; }
   .tuner-needle { top: calc(10px + (100% - 20px) * (var(--station) + 0.5) / var(--stations)); bottom: auto; left: 8px; width: 34px; height: 3px; margin: -1px 0 0; transition: top 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
   .tuner-knob { width: auto; }

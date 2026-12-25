@@ -1,14 +1,16 @@
 // Pure catalog query and filter logic matching backend Sprint 2 contract (SCRUM-24 & SCRUM-25).
 // No React or DOM dependencies so it can be 100% unit tested.
 
-export const CATEGORIES = [
-  { id: 1, name: 'Speakers' },
-  { id: 2, name: 'Soundbars' },
-  { id: 3, name: 'Subwoofers' },
-  { id: 4, name: 'Microphones' },
-  { id: 5, name: 'Headphones' },
-  { id: 6, name: 'DJ Controllers' },
-]
+/**
+ * Stations on the tuner dial: "All" plus one per category from GET /categories, in the same order.
+ * Values are strings because they are compared with the categoryId in the URL.
+ */
+export function buildStations(categories = []) {
+  return [
+    { value: '', name: 'All' },
+    ...categories.map((category) => ({ value: String(category.id), name: category.name })),
+  ]
+}
 
 export const SORT_OPTIONS = [
   { value: '', label: 'Featured' },
