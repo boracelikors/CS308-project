@@ -3,6 +3,7 @@ import { apiRequest } from '../api/request.js'
 import { fetchProducts } from '../cart/cartAdapters.js'
 import { useSession } from '../auth/context.js'
 import { useAccountResource } from '../orders/useAccountResource.js'
+import ProductThumb from '../components/ProductThumb.jsx'
 import ManagerNav from './ManagerNav.jsx'
 
 const loadProducts = (signal) => fetchProducts({ signal })
@@ -70,6 +71,7 @@ export default function ManagerInventory() {
       {resource.status === 'loading' && <p role="status">Loading products…</p>}
       {resource.status === 'error' && <p role="alert">Products could not be loaded. <button onClick={resource.reload}>Retry</button></p>}
       {resource.status === 'ready' && (product ? <>
+        <ProductThumb productId={product.id} image={product.image} />
         <label htmlFor="stock-product">Product</label>{' '}
         <select id="stock-product" value={product.id}
           onChange={(event) => { setSelection(event.target.value); setMessage(''); setConflict(false) }}>
