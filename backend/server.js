@@ -28,8 +28,12 @@ const server = app.listen(config.port, async () => {
   }
 });
 
+// Live support chat WebSocket at ws://localhost:<port>/support/ws (SCRUM-80)
+const supportSocket = app.locals.attachSupportSocket(server);
+
 // Close the HTTP server and the connection pool cleanly on Ctrl+C
 async function shutdown() {
+  await supportSocket.close();
   server.close();
   sessionStore.close();
   await db.destroy();

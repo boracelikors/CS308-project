@@ -18,6 +18,9 @@ const { createMailer } = require("./invoices/mailer");
 const { sendInvoiceEmail } = require("./invoices/invoiceEmail");
 const { createSalesRouter } = require("./discounts/discountRoutes");
 const { deliverCampaignNotifications } = require("./discounts/discountNotifications");
+const { createSupportService } = require("./support/supportService");
+const { createSupportRouter } = require("./support/supportRoutes");
+const { attachSupportSocket } = require("./support/supportSocket");
 
 // bank defaults to the test-only mock bank; tests may pass their own bank and mailer
 function createApp({
@@ -43,13 +46,13 @@ function createApp({
     })
   );
   app.use(express.json());
-  app.use(
-    createSessionMiddleware({
-      secret: config.sessionSecret,
-      store: sessionStore,
-      secureCookie: config.isProduction,
-    })
-  );
+  // Kept in a variable: the support WebSocket reads the same login session (SCRUM-80)
+  const sessionMiddleware = createSessionMiddleware({
+    secret: config.sessionSecret,
+    store: sessionStore,
+    secureCookie: config.isProduction,
+  });
+  app.use(sessionMiddleware);
 
   // Unchanged: the server process is up
   app.get("/health", (req, res) => {
@@ -115,6 +118,14 @@ function createApp({
     );
   };
   app.use("/sales", createSalesRouter({ db, mailer, storeUrl, onCampaignCreated: emailDiscount }));
+
+  // SCRUM-80: live support chat. HTTP for opening, history, queue and claiming; the
+  // WebSocket for live events is attached to the HTTP server by server.js through
+  // app.locals.attachSupportSocket(server), because a socket needs the server, not the app.
+  const supportService = createSupportService({ db });
+  app.use("/support", createSupportRouter({ service: supportService, secureCookie: config.isProduction }));
+  app.locals.attachSupportSocket = (server) =>
+    attachSupportSocket({ server, sessionMiddleware, service: supportService, allowedOrigins });
 
   // Must stay after all routes: unhandled errors become { error: { code, message } }
   app.use(errorHandler);
