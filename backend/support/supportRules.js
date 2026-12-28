@@ -26,6 +26,11 @@ const SUPPORT_ERROR_STATUS = {
   INVALID_MESSAGE: 400,
   INVALID_CLIENT_MESSAGE_ID: 400,
   VALIDATION_ERROR: 400,
+  // SCRUM-81 attachments
+  EMPTY_FILE: 400,
+  FILE_TOO_LARGE: 413,
+  UNSUPPORTED_FILE_TYPE: 415,
+  ATTACHMENT_NOT_FOUND: 404,
 };
 
 // Plain text only: trimmed, 1-1000 characters (counted as characters, not bytes).
@@ -145,6 +150,20 @@ function toConversationView(row) {
   };
 }
 
+// The file of a message, if it has one (SCRUM-81). The download URL needs a participant's cookie.
+function attachmentView(row) {
+  if (row.attachmentId == null) return null;
+  const contentType = row.attachmentContentType;
+  return {
+    id: row.attachmentId,
+    fileName: row.attachmentFileName,
+    contentType,
+    kind: contentType === "application/pdf" ? "pdf" : contentType.split("/")[0],
+    sizeBytes: row.attachmentSizeBytes,
+    url: `/support/attachments/${row.attachmentId}`,
+  };
+}
+
 function toMessageView(row) {
   return {
     id: row.id,
@@ -154,7 +173,7 @@ function toMessageView(row) {
     body: row.body,
     clientMessageId: row.clientMessageId,
     sentAt: row.sentAt,
-    attachment: row.attachment ?? null,
+    attachment: attachmentView(row),
   };
 }
 

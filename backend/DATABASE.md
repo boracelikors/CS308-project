@@ -72,6 +72,7 @@ Migrations in `db/migrations/`, applied in order:
 | `20261204000001_add_categories_is_active` | `categories.is_active` (default true): a category removed by a product manager is kept but hidden, because removed products still point to it ([contract](../docs/sprint-4-catalogue-management.md)) |
 | `20261207000001_create_wishlist_items` | `wishlist_items`: one row per customer and saved product (primary key on both), no prices copied (SCRUM-65) |
 | `20261228000001_create_support_chat` | `support_conversations`, `support_messages`: live support chat between a customer or guest and one support agent (SCRUM-80) |
+| `20261228000002_create_support_attachments` | `support_attachments`: one file per chat message (PDF, image or video), stored on disk under a random name (SCRUM-81) |
 
 ```mermaid
 erDiagram
@@ -113,8 +114,9 @@ erDiagram
 | `support_conversations.open_owner_key` unique, set while waiting/active and `NULL` when closed (CHECK) | One open chat per customer or guest, even when "start chat" is pressed twice at once; closed chats never collide because MySQL allows many `NULL`s in a unique index. |
 | Claiming is `UPDATE ... SET status='active', agent_id=? WHERE id=? AND status='waiting'` | Of two agents claiming at the same moment exactly one changes the row; the other gets `ALREADY_CLAIMED`. |
 | `support_messages (conversation_id, sender_role, client_message_id)` unique; sending locks the conversation row | A resent message is stored once, nothing can be written after a close, and messages get increasing ids in sending order. See [docs/sprint-5-support-chat-api.md](../docs/sprint-5-support-chat-api.md). |
+| `support_attachments.content_type` limited by a CHECK to the eight allowed types; `storage_key` unique; files outside any public folder | The type is the one detected from the file's bytes. Files are served only through the access-checked download route (SCRUM-81). |
 
-Not included yet (owned by other tasks): product cost, refunds, support chat attachments (SCRUM-81). Each should be a new migration; never edit a migration that has been merged.
+Not included yet (owned by other tasks): product cost, refunds. Each should be a new migration; never edit a migration that has been merged.
 
 ## Seed data (SCRUM-21)
 

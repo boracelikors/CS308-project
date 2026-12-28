@@ -10,3 +10,6 @@ node_modules/
 dist/
 *.log
 .env.local
+
+# Support chat files (SCRUM-81)
+backend/uploads/

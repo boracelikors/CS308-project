@@ -21,6 +21,7 @@ const { deliverCampaignNotifications } = require("./discounts/discountNotificati
 const { createSupportService } = require("./support/supportService");
 const { createSupportRouter } = require("./support/supportRoutes");
 const { attachSupportSocket } = require("./support/supportSocket");
+const { createFileStorage } = require("./support/attachmentStorage");
 
 // bank defaults to the test-only mock bank; tests may pass their own bank and mailer
 function createApp({
@@ -30,6 +31,7 @@ function createApp({
   bank = createMockBank(),
   checkoutHooks = {},
   mailer = createMailer(config.smtp),
+  supportUploadDir = config.supportUploadDir,
 }) {
   const app = express();
 
@@ -122,7 +124,8 @@ function createApp({
   // SCRUM-80: live support chat. HTTP for opening, history, queue and claiming; the
   // WebSocket for live events is attached to the HTTP server by server.js through
   // app.locals.attachSupportSocket(server), because a socket needs the server, not the app.
-  const supportService = createSupportService({ db });
+  // Chat files (SCRUM-81) are stored outside any public folder and served only by the support routes
+  const supportService = createSupportService({ db, storage: createFileStorage(supportUploadDir) });
   app.use("/support", createSupportRouter({ service: supportService, secureCookie: config.isProduction }));
   app.locals.attachSupportSocket = (server) =>
     attachSupportSocket({ server, sessionMiddleware, service: supportService, allowedOrigins });

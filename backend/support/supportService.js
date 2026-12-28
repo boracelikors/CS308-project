@@ -3,12 +3,17 @@
 // whichever way a request arrives. Every change is saved in MySQL first; only then are
 // the connected people told about it through the hub.
 const store = require("./supportStore");
+const { detectFileType, sizeProblem, safeFileName } = require("./attachmentRules");
+const { loadCustomerContext } = require("./customerContext");
 const {
   SupportError,
   parseBody,
   isValidClientMessageId,
   parseGuestName,
   isParticipant,
+  isOwner,
+  isClaimingAgent,
+  sendProblem,
   claimProblem,
   toConversationView,
   toMessageView,
@@ -38,7 +43,14 @@ function notFound() {
   return new SupportError("CONVERSATION_NOT_FOUND", "Conversation not found.");
 }
 
-function createSupportService({ db, hub = createSupportHub() }) {
+const FILE_ERRORS = {
+  EMPTY_FILE: "The file is empty.",
+  FILE_TOO_LARGE: "The file is too large (PDF and images up to 10 MB, videos up to 50 MB).",
+  UNSUPPORTED_FILE_TYPE: "Only PDF, PNG, JPEG, GIF, WebP, MP4, MOV and WebM files can be sent.",
+};
+
+// storage: attachmentStorage.createFileStorage(dir) (SCRUM-81)
+function createSupportService({ db, hub = createSupportHub(), storage = null }) {
   const queueView = (rows) =>
     rows.map((row) => {
       const v = toConversationView(row);
@@ -153,6 +165,73 @@ function createSupportService({ db, hub = createSupportHub() }) {
         hub.toParticipants(conversation, { type: "message.new", message: view });
       }
       return { message: view, duplicate };
+    },
+
+    // SCRUM-81: cheap check before a large upload body is even read
+    async checkCanUpload(actor, conversationId) {
+      const conversation = await loadForParticipant(actor, conversationId);
+      const problem = sendProblem(actor, conversation);
+      if (problem) throw new SupportError(problem, problem === "NOT_ACTIVE" ? "No agent has joined yet." : "This conversation is closed.");
+    },
+
+    // SCRUM-81: a file message. The file is checked by its content, saved under a random
+    // name, and its row is written in the same transaction as the message. If the
+    // message turns out to be a resend, or anything fails, the saved file is removed.
+    async sendAttachment(actor, conversationId, { buffer, fileName, clientMessageId, caption }) {
+      const type = detectFileType(buffer);
+      const sizeCode = !buffer?.length ? "EMPTY_FILE" : !type ? "UNSUPPORTED_FILE_TYPE" : sizeProblem(type, buffer.length);
+      if (sizeCode) throw new SupportError(sizeCode, FILE_ERRORS[sizeCode]);
+      const name = safeFileName(fileName, type);
+      const storageKey = await storage.save(buffer);
+      try {
+        const result = await this.send(
+          actor,
+          conversationId,
+          { body: caption, clientMessageId },
+          {
+            allowEmptyBody: true,
+            extra: (trx, messageId) =>
+              store.insertAttachment(trx, {
+                messageId,
+                conversationId,
+                fileName: name,
+                contentType: type.contentType,
+                sizeBytes: buffer.length,
+                storageKey,
+              }),
+          }
+        );
+        if (result.duplicate) await storage.remove(storageKey);
+        return result;
+      } catch (err) {
+        await storage.remove(storageKey);
+        throw err;
+      }
+    },
+
+    // SCRUM-81: a file may only be downloaded by the two people in its conversation
+    async attachmentFor(actor, attachmentId) {
+      const attachment = attachmentId ? await store.findAttachment(db, attachmentId) : null;
+      const conversation = attachment ? await store.findConversation(db, attachment.conversationId) : null;
+      if (!attachment || !isParticipant(actor, conversation)) {
+        throw new SupportError("ATTACHMENT_NOT_FOUND", "File not found.");
+      }
+      return { ...attachment, path: storage.fileOf(attachment.storageKey) };
+    },
+
+    // SCRUM-81: customer details for the agent who claimed the conversation. The customer
+    // takes part in the chat but may not call this (403); anyone else gets "not found".
+    async context(actor, conversationId) {
+      const conversation = conversationId ? await store.findConversation(db, conversationId) : null;
+      if (!conversation) throw notFound();
+      if (isOwner(actor, conversation)) throw new SupportError("FORBIDDEN", "Only the support agent can see this.");
+      if (!isClaimingAgent(actor, conversation)) throw notFound();
+      if (conversation.customerId == null) return { conversationId: conversation.id, customerType: "guest", customer: null };
+      return {
+        conversationId: conversation.id,
+        customerType: "customer",
+        customer: await loadCustomerContext(db, conversation.customerId),
+      };
     },
 
     async close(actor, conversationId) {
