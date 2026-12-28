@@ -43,6 +43,13 @@ function readSmtp() {
     from: process.env.MAIL_FROM || "DOBBY Audiophile House <no-reply@dobby.test>",
   };
 }
+// SCRUM-81: support chat files are stored here, never in a public folder.
+// Tests use a folder in the system temp directory so they never touch real uploads.
+function readSupportUploadDir() {
+  if (process.env.SUPPORT_UPLOAD_DIR) return path.resolve(process.env.SUPPORT_UPLOAD_DIR);
+  if (isTest) return path.join(require("os").tmpdir(), "dobby-support-uploads-test");
+  return path.join(__dirname, "uploads", "support");
+}
 module.exports = {
   isTest,
   isProduction,
@@ -59,4 +66,5 @@ module.exports = {
     database: isTest ? process.env.DB_NAME_TEST : process.env.DB_NAME,
   },
   smtp: readSmtp(),
+  supportUploadDir: readSupportUploadDir(),
 };
