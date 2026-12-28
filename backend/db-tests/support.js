@@ -57,6 +57,8 @@ async function startTestApp(options = {}) {
     const s = app.listen(0, () => resolve(s));
   });
   const base = `http://localhost:${server.address().port}`;
+  // Live support chat socket (SCRUM-80) on the same server, like server.js does
+  const supportSocket = app.locals.attachSupportSocket(server);
 
   async function request(method, path, { body, cookie, headers = {} } = {}) {
     const res = await fetch(base + path, {
@@ -78,11 +80,12 @@ async function startTestApp(options = {}) {
   }
 
   async function close() {
+    await supportSocket.close();
     await new Promise((resolve) => server.close(resolve));
     await db.destroy();
   }
 
-  return { base, port: server.address().port, request, close };
+  return { base, port: server.address().port, request, close, app };
 }
 
 // Registers and logs in a customer through the real API. Returns { id, email, cookie }.

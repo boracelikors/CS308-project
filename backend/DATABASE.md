@@ -71,6 +71,7 @@ Migrations in `db/migrations/`, applied in order:
 | `20261114000001_create_invoices` | `invoices`: one per order (`order_id` UNIQUE), buyer snapshot and email delivery state (SCRUM-36) |
 | `20261204000001_add_categories_is_active` | `categories.is_active` (default true): a category removed by a product manager is kept but hidden, because removed products still point to it ([contract](../docs/sprint-4-catalogue-management.md)) |
 | `20261207000001_create_wishlist_items` | `wishlist_items`: one row per customer and saved product (primary key on both), no prices copied (SCRUM-65) |
+| `20261228000001_create_support_chat` | `support_conversations`, `support_messages`: live support chat between a customer or guest and one support agent (SCRUM-80) |
 
 ```mermaid
 erDiagram
@@ -108,20 +109,27 @@ erDiagram
 
 | Discounts (SCRUM-67): `products.price` is the price paid today; `products.list_price` + `discount_campaign_id` are set only while a discount is active | Catalogue, sorting, cart and checkout use the discounted price unchanged. Ending a campaign copies `list_price` back. `order_items.unit_price` keeps the purchase-time price. Rounding rule: nearest kuruş, half up. See [docs/sprint-4-discounts.md](../docs/sprint-4-discounts.md). |
 | `discount_notifications (campaign_id, customer_id, product_id)` unique | Outbox written in the discount transaction: one wishlist email per campaign, customer and product, also when the request is repeated. |
+| Support chat (SCRUM-80): `support_conversations` has exactly one of `customer_id` / `guest_token_hash` (CHECK); guests are known only by the SHA-256 hash of their cookie token | A leaked database row cannot be turned back into a guest's cookie. |
+| `support_conversations.open_owner_key` unique, set while waiting/active and `NULL` when closed (CHECK) | One open chat per customer or guest, even when "start chat" is pressed twice at once; closed chats never collide because MySQL allows many `NULL`s in a unique index. |
+| Claiming is `UPDATE ... SET status='active', agent_id=? WHERE id=? AND status='waiting'` | Of two agents claiming at the same moment exactly one changes the row; the other gets `ALREADY_CLAIMED`. |
+| `support_messages (conversation_id, sender_role, client_message_id)` unique; sending locks the conversation row | A resent message is stored once, nothing can be written after a close, and messages get increasing ids in sending order. See [docs/sprint-5-support-chat-api.md](../docs/sprint-5-support-chat-api.md). |
 
-Not included yet (owned by other tasks): product cost, refunds, support chat. Each should be a new migration; never edit a migration that has been merged.
+Not included yet (owned by other tasks): product cost, refunds, support chat attachments (SCRUM-81). Each should be a new migration; never edit a migration that has been merged.
 
 ## Seed data (SCRUM-21)
 
 `db/seeds/01_catalog.js` loads **6 categories and 14 products**. Everything is **fictional demo data**: serial numbers start with `DEMO-`, distributors end with "(fictional demo)", and prices are not real offers. No customer accounts or personal data are seeded.
 
-`db/seeds/02_dev_accounts.js` (SCRUM-35) adds one **development/test-only** staff account so the delivery workflow can be shown before the manager dashboard exists:
+`db/seeds/02_dev_accounts.js` (SCRUM-35) adds **development/test-only** staff accounts so the staff screens can be shown:
 
 | Email | Password | Role |
 | --- | --- | --- |
 | `pm@dobby.test` | `DemoManager2026` | `product_manager` |
+| `sm@dobby.test` | `DemoSales2026` | `sales_manager` (SCRUM-67) |
+| `agent@dobby.test` | `DemoSupport2026` | `support_agent` (SCRUM-80) |
+| `agent2@dobby.test` | `DemoSupport2026` | `support_agent` (SCRUM-80, second agent for the claim demo) |
 
-`.test` is a reserved domain, so this is not anyone's real address. Both seed files refuse to run when `NODE_ENV=production`; an existing account is left unchanged on later runs.
+`.test` is a reserved domain, so these are not anyone's real addresses. Both seed files refuse to run when `NODE_ENV=production`; an existing account is left unchanged on later runs.
 
 ```sh
 npm run db:reset -- --seed   # fresh schema + catalogue (development only)
