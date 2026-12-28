@@ -1,8 +1,6 @@
-# Sprint 5 live support chat API (SCRUM-80)
+# Sprint 5 live support chat API (SCRUM-80, SCRUM-81)
 
-Backend for R13: a customer or guest opens a conversation from any page, it waits in a queue, exactly one support agent claims it, and both exchange text live. Built on the Sprint 4 plan ([sprint-4-support-chat-plan.md](sprint-4-support-chat-plan.md)) and spike. This is the contract for the customer chat widget (SCRUM-86) and the agent console (SCRUM-88).
-
-Attachments and the customer context panel come with SCRUM-81 and are added to this page then.
+Backend for R13: a customer or guest opens a conversation from any page, it waits in a queue, exactly one support agent claims it, and both exchange text and files live. The agent who claimed it sees the customer's profile, cart, orders with delivery status and wishlist. Built on the Sprint 4 plan ([sprint-4-support-chat-plan.md](sprint-4-support-chat-plan.md)) and spike. This is the contract for the customer chat widget (SCRUM-86, SCRUM-87) and the agent console (SCRUM-88).
 
 ## Demo accounts (development and test databases only)
 
@@ -47,11 +45,57 @@ All responses have `Cache-Control: no-store`. Errors are `{ error: { code, messa
 
 `conversation` = `{ id, status, customerType: "customer" | "guest", customerName, agentId, agentName, openedAt, claimedAt, closedAt }`
 
-`message` = `{ id, conversationId, from: "customer" | "guest" | "agent", senderName, body, clientMessageId, sentAt, attachment: null }`
+`message` = `{ id, conversationId, from: "customer" | "guest" | "agent", senderName, body, clientMessageId, sentAt, attachment }`, where `attachment` is `null` or `{ id, fileName, contentType, kind: "pdf" | "image" | "video", sizeBytes, url }` (SCRUM-81). A file message may have `body: null`.
 
 Rules for `body`: plain text, trimmed, 1–1000 characters. Show it as text (React does this by default); never insert it as HTML.
 
 `clientMessageId`: 1–64 characters of letters, digits, `-` or `_`, made by the client for each new message (for example `crypto.randomUUID()`). Sending the same id again (after a dropped connection) stores nothing new and returns the first message with the same `id`. The frontend shows each message `id` once.
+
+## Files (SCRUM-81)
+
+| Method and path | Who | Response |
+| --- | --- | --- |
+| `POST /support/conversations/:id/attachments?fileName=&clientMessageId=&caption=` | participants, while `active` | `201 { message, duplicate: false }` (or `200` with `duplicate: true` for a resend). The file is the **whole request body** |
+| `GET /support/attachments/:id` | participants | the file; `?inline=1` shows images and videos in the page |
+
+Uploading from the browser:
+
+```js
+const params = new URLSearchParams({ fileName: file.name, clientMessageId: crypto.randomUUID() });
+await fetch(`${API}/support/conversations/${id}/attachments?${params}`, {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": file.type || "application/octet-stream" }, // never application/json
+  body: file,
+});
+```
+
+- Allowed: PDF, PNG, JPEG, GIF, WebP (up to 10 MB) and MP4, MOV, WebM (up to 50 MB). The type is read from the file's first bytes, not from its name or `Content-Type`, so a program renamed to `.pdf` is refused (`415 UNSUPPORTED_FILE_TYPE`). Too large: `413 FILE_TOO_LARGE`. Empty: `400 EMPTY_FILE`.
+- Outsiders, waiting or closed conversations are refused **before** the file is read (`404 CONVERSATION_NOT_FOUND`, `409 NOT_ACTIVE`, `409 CONVERSATION_CLOSED`).
+- `caption` is optional text (same rules as `body`).
+- The shown name has no folders or special characters, is at most 120 characters, and always ends with the extension of the real type.
+- Files are stored on the server outside any public folder (`SUPPORT_UPLOAD_DIR`, default `backend/uploads/support`, git-ignored) under a random name. A refused upload or a resend leaves nothing on disk.
+- Downloads send `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy`, so a file can never run scripts. PDFs are always downloaded; images and videos may be shown with `<img src={url + "?inline=1"}>` / `<video src=...>` (the browser sends the cookies itself; Range requests are supported, which Safari needs for video).
+- The other participant gets the file message through the usual `message.new` event.
+
+## Customer context (SCRUM-81)
+
+`GET /support/conversations/:id/context`, only for the agent who claimed the conversation (the customer gets 403, everyone else 404):
+
+```json
+{
+  "conversationId": 4,
+  "customerType": "customer",
+  "customer": {
+    "profile": { "id": 7, "name": "...", "email": "...", "homeAddress": "..." },
+    "cart": { "items": [...], "subtotal": "...", "currency": "TRY" },
+    "orders": [{ "id": 3, "status": "in_transit", "createdAt": "...", "inTransitAt": "...", "deliveredAt": null, "deliveryAddress": "...", "total": "...", "currency": "TRY", "items": [...] }],
+    "wishlist": { "items": [...] }
+  }
+}
+```
+
+The cart and wishlist have the same shape as `GET /cart` and `GET /wishlist`; orders are the newest 20 with their items and delivery status. Card digits, payment references, tax ID and password hash are never included. For a guest the answer is `{ "conversationId": 4, "customerType": "guest", "customer": null }`.
 
 ## WebSocket
 
@@ -91,7 +135,7 @@ After logging out, the socket is closed with code `4401` at its next event.
 
 Actions done over HTTP send the same live events, so the widget and the console can use either.
 
-Error codes: `UNAUTHENTICATED`, `FORBIDDEN`, `CONVERSATION_NOT_FOUND`, `ALREADY_CLAIMED`, `NOT_ACTIVE`, `CONVERSATION_CLOSED`, `INVALID_MESSAGE`, `INVALID_CLIENT_MESSAGE_ID`, `UNKNOWN_EVENT`, `INVALID_JSON`, `RATE_LIMITED` (more than 20 events in 10 seconds on one connection), `INTERNAL_ERROR`.
+Error codes: `UNAUTHENTICATED`, `EMPTY_FILE`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `ATTACHMENT_NOT_FOUND`, `FORBIDDEN`, `CONVERSATION_NOT_FOUND`, `ALREADY_CLAIMED`, `NOT_ACTIVE`, `CONVERSATION_CLOSED`, `INVALID_MESSAGE`, `INVALID_CLIENT_MESSAGE_ID`, `UNKNOWN_EVENT`, `INVALID_JSON`, `RATE_LIMITED` (more than 20 events in 10 seconds on one connection), `INTERNAL_ERROR`.
 
 ## Reliability
 
@@ -105,3 +149,5 @@ Error codes: `UNAUTHENTICATED`, `FORBIDDEN`, `CONVERSATION_NOT_FOUND`, `ALREADY_
 
 - `test/supportRules.test.js` (`npm test`): message, id and name rules, who is a participant, guest tokens, cookie parsing, origin check, rate limit.
 - `db-tests/supportChat.spec.js` (`npm run test:db`): acceptance tests 1–8, 11 and 12 of the plan with real sign-in, MySQL and WebSockets, including simultaneous claims (repeated five times), simultaneous duplicate sends, ordering, reconnect, foreign origins and logout.
+- `test/attachmentRules.test.js` (`npm test`): file type detection (including renamed programs, HTML/SVG/ZIP, HEIC), size limits, file names, download headers, and that orders shown to agents have no payment data.
+- `db-tests/supportAttachments.spec.js` (`npm run test:db`): acceptance tests 9 and 10: customer context and who may see it, PDF/PNG/MP4 upload and download by both participants, refused and oversized files leaving nothing behind, outsiders, Range requests, resent uploads.
