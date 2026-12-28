@@ -10,9 +10,32 @@
 //   GET  /support/queue                       support agents: waiting chats, oldest first
 //   GET  /support/agent/conversations         support agents: chats they are handling
 //   POST /support/conversations/:id/claim     support agents: take a waiting chat (409 if taken)
+// SCRUM-81:
+//   POST /support/conversations/:id/attachments  participants: send a file (raw body,
+//                                                ?fileName=&clientMessageId=&caption=)
+//   GET  /support/attachments/:id                participants: download (?inline=1 shows
+//                                                images and videos in the page)
+//   GET  /support/conversations/:id/context      claiming agent: customer profile, cart,
+//                                                orders with delivery status, wishlist
 const express = require("express");
 const { SupportError, SUPPORT_ERROR_STATUS, actorFrom, newGuestToken, hashGuestToken, parseId } = require("./supportRules");
 const { readGuestTokenHash, setGuestCookie } = require("./guestCookie");
+const { MAX_UPLOAD_BYTES, canShowInline, contentDisposition } = require("./attachmentRules");
+
+// The whole file arrives as the request body (any Content-Type); its real type is
+// checked later from its bytes. Bodies over the largest allowed size are cut off here.
+const rawFile = express.raw({ type: () => true, limit: MAX_UPLOAD_BYTES });
+function readFile(req, res, next) {
+  rawFile(req, res, (err) => {
+    if (!err) return next();
+    if (err.type === "entity.too.large") {
+      return res.status(413).json({
+        error: { code: "FILE_TOO_LARGE", message: "The file is too large (PDF and images up to 10 MB, videos up to 50 MB)." },
+      });
+    }
+    return next(err);
+  });
+}
 
 // Turns SupportError into { error: { code, message } } with the right status
 function handle(fn) {
@@ -131,6 +154,58 @@ function createSupportRouter({ service, secureCookie = false }) {
     requireAgent,
     handle(async (req, res) => {
       res.json({ conversation: await service.claim(req.supportActor, parseId(req.params.id)) });
+    })
+  );
+
+  router.post(
+    "/conversations/:id/attachments",
+    requireActor,
+    // Refuse outsiders and closed or waiting chats before reading a large body
+    handle(async (req, res) => {
+      await service.checkCanUpload(req.supportActor, parseId(req.params.id));
+      await new Promise((resolve, reject) => readFile(req, res, (err) => (err ? reject(err) : resolve())));
+      if (res.headersSent) return;
+      const { message, duplicate } = await service.sendAttachment(req.supportActor, parseId(req.params.id), {
+        buffer: Buffer.isBuffer(req.body) ? req.body : null,
+        fileName: req.query.fileName,
+        clientMessageId: req.query.clientMessageId,
+        caption: req.query.caption,
+      });
+      res.status(duplicate ? 200 : 201).json({ message, duplicate });
+    })
+  );
+
+  router.get(
+    "/attachments/:id",
+    requireActor,
+    handle(async (req, res) => {
+      const file = await service.attachmentFor(req.supportActor, parseId(req.params.id));
+      const inline = req.query.inline === "1" && canShowInline(file.contentType);
+      res.set({
+        "Content-Type": file.contentType,
+        "Content-Disposition": contentDisposition(file.fileName, inline),
+        "X-Content-Type-Options": "nosniff",
+        // The file can never run scripts, even if opened directly
+        "Content-Security-Policy": "default-src 'none'; img-src 'self'; media-src 'self'; sandbox",
+        // <img>/<video> on the frontend (another port, same site) may load it
+        "Cross-Origin-Resource-Policy": "same-site",
+      });
+      // sendFile handles Range requests, which Safari needs to play videos
+      await new Promise((resolve, reject) =>
+        res.sendFile(file.path, { acceptRanges: true, cacheControl: false, etag: false, lastModified: false }, (err) =>
+          err && !res.headersSent
+            ? reject(err.status === 404 ? new SupportError("ATTACHMENT_NOT_FOUND", "File not found.") : err)
+            : resolve()
+        )
+      );
+    })
+  );
+
+  router.get(
+    "/conversations/:id/context",
+    requireActor,
+    handle(async (req, res) => {
+      res.json(await service.context(req.supportActor, parseId(req.params.id)));
     })
   );
 

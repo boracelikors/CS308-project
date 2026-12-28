@@ -97,12 +97,17 @@ async function closeConversation(db, conversationId) {
   return changed === 1;
 }
 
-// Shared SELECT for messages, with the sender's display name
+// Shared SELECT for messages, with the sender's display name and the attached file (SCRUM-81)
 function messageQuery(q) {
   return q("support_messages as m")
     .join("support_conversations as c", "c.id", "m.conversation_id")
     .leftJoin("users as u", "u.id", "m.sender_id")
+    .leftJoin("support_attachments as a", "a.message_id", "m.id")
     .select(
+      "a.id as attachmentId",
+      "a.file_name as attachmentFileName",
+      "a.content_type as attachmentContentType",
+      "a.size_bytes as attachmentSizeBytes",
       "m.id",
       "m.conversation_id as conversationId",
       "m.sender_role as senderRole",
@@ -168,7 +173,35 @@ async function listMessages(db, conversationId, { afterId = 0, limit = DEFAULT_P
     .limit(limit);
 }
 
+// SCRUM-81: the file row, written in the same transaction as its message
+async function insertAttachment(trx, { messageId, conversationId, fileName, contentType, sizeBytes, storageKey }) {
+  await trx("support_attachments").insert({
+    message_id: messageId,
+    conversation_id: conversationId,
+    file_name: fileName,
+    content_type: contentType,
+    size_bytes: sizeBytes,
+    storage_key: storageKey,
+  });
+}
+
+async function findAttachment(db, id) {
+  const row = await db("support_attachments").where({ id }).first();
+  if (!row) return null;
+  return {
+    id: row.id,
+    messageId: row.message_id,
+    conversationId: row.conversation_id,
+    fileName: row.file_name,
+    contentType: row.content_type,
+    sizeBytes: row.size_bytes,
+    storageKey: row.storage_key,
+  };
+}
+
 module.exports = {
+  insertAttachment,
+  findAttachment,
   findConversation,
   findOpenConversation,
   openConversation,
