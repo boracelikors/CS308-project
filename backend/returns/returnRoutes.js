@@ -1,9 +1,13 @@
 // Return requests (SCRUM-83). API: docs/sprint-5-cancellations-returns-api.md
-//   POST /orders/:id/returns   customer: return some or all delivered items within 30 days
+//   POST /orders/:id/returns          customer: return some or all delivered items within 30 days
+//   GET  /sales/returns?status=       sales manager: return requests, newest first
+//   POST /sales/returns/:id/receive   sales manager: the product is back in the store
+//   POST /sales/returns/:id/approve   sales manager: stock back once, refund the paid price
+//   POST /sales/returns/:id/reject    sales manager: { reason }
 // The customer ID always comes from the login session.
 const express = require("express");
 const { requireRole } = require("../auth/guards");
-const { validateReturnRequest } = require("./returnValidation");
+const { validateReturnRequest, validateRejection } = require("./returnValidation");
 const returnStore = require("./returnStore");
 
 const { ReturnError } = returnStore;
@@ -54,4 +58,70 @@ function createCustomerReturnRouter({ db, store = bindCustomerStore(db) }) {
   return router;
 }
 
-module.exports = { createCustomerReturnRouter, parseId, handle, sendReturnError, validationError };
+function bindSalesStore(db, bank) {
+  return {
+    listReturns: (filter) => returnStore.listReturns(db, filter),
+    receiveReturn: (managerId, id) => returnStore.receiveReturn(db, managerId, id),
+    approveReturn: (managerId, id) => returnStore.approveReturn(db, bank, managerId, id),
+    rejectReturn: (managerId, id, value) => returnStore.rejectReturn(db, managerId, id, value),
+  };
+}
+
+// Mounted at /sales/returns. onRefunded(returnId) runs after an approval has committed
+// (used for the customer's email). store is injectable for the HTTP tests.
+function createSalesReturnRouter({ db, bank, store = bindSalesStore(db, bank), onRefunded = () => {} }) {
+  const router = express.Router();
+  router.use(requireRole("sales_manager"));
+  router.use((req, res, next) => {
+    res.set("Cache-Control", "no-store"); // staff data, always fresh
+    next();
+  });
+
+  router.get(
+    "/",
+    handle(async (req, res) => {
+      const { status } = req.query;
+      if (status !== undefined && !returnStore.RETURN_STATUSES.includes(status)) {
+        return validationError(res, { status: `status must be one of: ${returnStore.RETURN_STATUSES.join(", ")}.` });
+      }
+      return res.json({ returns: await store.listReturns({ status }) });
+    })
+  );
+
+  const decision = (run) =>
+    handle(async (req, res) => {
+      const id = parseId(req.params.id);
+      if (id === null) return sendReturnError(res, new ReturnError("RETURN_NOT_FOUND", 404, "Return request not found."));
+      const result = await run(req, res, id);
+      if (!result) return undefined; // run already answered (validation error)
+      if (result.replayed) res.set("Idempotent-Replayed", "true");
+      return res.json(result);
+    });
+
+  router.post("/:id/receive", decision((req, res, id) => store.receiveReturn(req.session.user.id, id)));
+
+  router.post(
+    "/:id/approve",
+    decision(async (req, res, id) => {
+      const result = await store.approveReturn(req.session.user.id, id);
+      onRefunded(id); // also after a replay: re-sends only if the email is still pending or failed
+      return result;
+    })
+  );
+
+  router.post(
+    "/:id/reject",
+    decision(async (req, res, id) => {
+      const checked = validateRejection(req.body);
+      if (!checked.ok) {
+        validationError(res, checked.fields);
+        return null;
+      }
+      return store.rejectReturn(req.session.user.id, id, checked.value);
+    })
+  );
+
+  return router;
+}
+
+module.exports = { createCustomerReturnRouter, createSalesReturnRouter, parseId };

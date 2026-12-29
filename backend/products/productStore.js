@@ -71,14 +71,22 @@ function filteredProducts(db, { search, categoryId }) {
 // Units sold per product. Every row in orders is a paid order: an order is only
 // created after the mock bank approves the payment (checkout flow).
 // When cancellations/refunds are added, exclude them here.
-// Cancelled orders do not count as sales (SCRUM-82)
+// Units actually sold: cancelled orders (SCRUM-82) and refunded returns (SCRUM-83) do not count
 function unitsSoldSubquery(db) {
+  const refunded = db("return_items as ri")
+    .join("return_requests as rr", "rr.id", "ri.return_request_id")
+    .where("rr.status", "refunded")
+    .groupBy("ri.order_item_id")
+    .select("ri.order_item_id")
+    .sum({ quantity: "ri.quantity" })
+    .as("ret");
   return db("order_items as oi")
     .join("orders as o", "o.id", "oi.order_id")
+    .leftJoin(refunded, "ret.order_item_id", "oi.id")
     .whereNot("o.status", "cancelled")
     .groupBy("oi.product_id")
     .select("oi.product_id")
-    .sum({ units_sold: "oi.quantity" })
+    .select(db.raw("SUM(oi.quantity - COALESCE(ret.quantity, 0)) AS units_sold"))
     .as("sold");
 }
 

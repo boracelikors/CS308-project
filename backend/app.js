@@ -7,7 +7,7 @@ const { createCartRouter } = require("./cart/cartRoutes");
 const { createWishlistRouter } = require("./wishlist/wishlistRoutes");
 const { createCheckoutRouter } = require("./checkout/checkoutRoutes");
 const { createOrderRouter, createDeliveryRouter } = require("./orders/orderRoutes");
-const { createCustomerReturnRouter } = require("./returns/returnRoutes");
+const { createCustomerReturnRouter, createSalesReturnRouter } = require("./returns/returnRoutes");
 const { createMockBank } = require("./payment/mockBank");
 const { errorHandler } = require("./http/errorHandler");
 const { createProductRouter, PAGINATION_HEADERS } = require("./products/productRoutes");
@@ -121,6 +121,8 @@ function createApp({
       console.error(`Discount emails for campaign ${campaignId} failed: ${err.code || err.name}`)
     );
   };
+  // Return requests: receive, approve (stock back + mock refund), reject (SCRUM-83)
+  app.use("/sales/returns", createSalesReturnRouter({ db, bank }));
   app.use("/sales", createSalesRouter({ db, mailer, storeUrl, onCampaignCreated: emailDiscount }));
 
   // SCRUM-80: live support chat. HTTP for opening, history, queue and claiming; the

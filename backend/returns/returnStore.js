@@ -8,8 +8,17 @@
 //   Locking the order row means two requests for the same order are checked one after the other,
 //   so together they can never return more than was bought.
 // A request key makes the request repeat-safe: same key + same body -> the first answer.
+//
+// Sales-manager decisions (section 3):
+//   receive  requested -> received (the product is back in the store)
+//   approve  received -> refunded: in one transaction, with the return row locked, every
+//            returned unit goes back to stock once and one refund row is written for
+//            sum(paid unit price x quantity). The mock bank pays it after commit.
+//   reject   requested / received -> rejected, with a reason; nothing goes back to stock.
+// Repeating a decision that already happened answers with the same result (200, replayed);
+// a conflicting one (approve after reject, reject after refund) is 409 RETURN_ALREADY_DECIDED.
 const { toMinorUnits, formatMinorUnits } = require("../cart/cartMath");
-const { refundView } = require("../payment/refundService");
+const { refundView, processRefund } = require("../payment/refundService");
 const { returnRequestHash } = require("./returnValidation");
 
 const RETURN_WINDOW_DAYS = 30;
@@ -176,9 +185,98 @@ async function createReturn(db, customerId, orderId, value) {
   return { returnRequest: await returnView(db, id), replayed: false };
 }
 
+// ---------- sales-manager decisions ----------
+
+const RETURN_STATUSES = ["requested", "received", "refunded", "rejected"];
+
+const notFound = () => new ReturnError("RETURN_NOT_FOUND", 404, "Return request not found.");
+const alreadyDecided = (status) =>
+  new ReturnError("RETURN_ALREADY_DECIDED", 409, `This return was already ${status}.`, { currentStatus: status });
+
+// Newest first; optional status filter
+function listReturns(db, { status } = {}) {
+  return returnViews(db, status ? { status } : {});
+}
+
+// Answers for a conditional UPDATE that changed nothing: missing, same step again, or a conflict
+async function explainUnchanged(db, id, sameStatus) {
+  const row = await db("return_requests").where({ id }).first("status");
+  if (!row) throw notFound();
+  if (row.status === sameStatus) return { returnRequest: await returnView(db, id), replayed: true };
+  throw alreadyDecided(row.status);
+}
+
+async function receiveReturn(db, managerId, id) {
+  const changed = await db("return_requests")
+    .where({ id, status: "requested" })
+    .update({ status: "received", received_at: db.fn.now(), received_by: managerId });
+  if (changed !== 1) return explainUnchanged(db, id, "received");
+  return { returnRequest: await returnView(db, id), replayed: false };
+}
+
+async function rejectReturn(db, managerId, id, { reason }) {
+  const changed = await db("return_requests")
+    .where({ id })
+    .whereIn("status", ["requested", "received"])
+    .update({ status: "rejected", rejection_reason: reason, decided_at: db.fn.now(), decided_by: managerId });
+  if (changed !== 1) return explainUnchanged(db, id, "rejected");
+  return { returnRequest: await returnView(db, id), replayed: false };
+}
+
+// Returns { returnRequest, refund, replayed }
+async function approveReturn(db, bank, managerId, id) {
+  const { refundId, replayed } = await db.transaction(async (trx) => {
+    const request = await trx("return_requests").where({ id }).forUpdate().first("id", "order_id", "status");
+    if (!request) throw notFound();
+    if (request.status === "refunded") {
+      const refund = await trx("refunds").where({ return_request_id: id }).first("id");
+      return { refundId: refund.id, replayed: true };
+    }
+    if (request.status === "rejected") throw alreadyDecided("rejected");
+    if (request.status === "requested") {
+      throw new ReturnError("RETURN_NOT_RECEIVED", 409, "Record that the product was received before approving the refund.", {
+        currentStatus: "requested",
+      });
+    }
+
+    const changed = await trx("return_requests")
+      .where({ id, status: "received" })
+      .update({ status: "refunded", decided_at: trx.fn.now(), decided_by: managerId, email_status: "pending" });
+    if (changed !== 1) throw new Error("Return changed while it was locked"); // cannot happen under the lock
+
+    const items = await trx("return_items as ri")
+      .join("order_items as oi", "oi.id", "ri.order_item_id")
+      .where("ri.return_request_id", id)
+      .orderBy("oi.product_id")
+      .select("oi.product_id", "ri.quantity", "ri.unit_price");
+    let amountMinor = 0;
+    for (const item of items) {
+      await trx("products").where({ id: item.product_id }).increment("quantity_in_stock", item.quantity);
+      amountMinor += toMinorUnits(item.unit_price) * item.quantity; // paid price, never today's price
+    }
+    const order = await trx("orders").where({ id: request.order_id }).first("currency");
+    const [newRefundId] = await trx("refunds").insert({
+      order_id: request.order_id,
+      kind: "return",
+      return_request_id: id,
+      amount: formatMinorUnits(amountMinor),
+      currency: order.currency,
+    });
+    return { refundId: newRefundId, replayed: false };
+  });
+
+  const refund = await processRefund(db, bank, refundId);
+  return { returnRequest: await returnView(db, id), refund, replayed };
+}
+
 module.exports = {
   ReturnError,
   RETURN_WINDOW_DAYS,
+  RETURN_STATUSES,
+  listReturns,
+  receiveReturn,
+  approveReturn,
+  rejectReturn,
   createReturn,
   returnView,
   returnViews,
