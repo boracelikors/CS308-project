@@ -36,3 +36,8 @@ export async function closeConversation(id) {
 export function openSupportSocket() {
   return new WebSocket(`${API_BASE_URL.replace(/^http/, 'ws')}/support/ws`)
 }
+
+// { customerType, customer: { profile, cart, orders, wishlist } | null }, only for the claiming agent
+export function fetchCustomerContext(id, signal) {
+  return apiRequest(`/support/conversations/${id}/context`, { signal })
+}

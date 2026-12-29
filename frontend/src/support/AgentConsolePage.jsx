@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import ConversationPanel from './ConversationPanel.jsx'
 import { MyConversations, WaitingList } from './ConversationLists.jsx'
+import CustomerPanel from './CustomerPanel.jsx'
 import { useAgentConsole } from './useAgentConsole.js'
 
 const CONNECTION_TEXT = {
@@ -33,6 +34,7 @@ export default function AgentConsolePage() {
         ) : (
           <p className="support-empty">Claim a waiting conversation, or pick one of yours, to see its messages.</p>
         )}
+        {selected && <CustomerPanel key={`customer-${selected.id}`} conversation={selected} />}
       </div>
     </main>
   )

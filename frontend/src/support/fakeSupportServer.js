@@ -3,11 +3,15 @@
 import { vi } from 'vitest'
 
 const AGENT = { id: 20, name: 'Demo Agent', role: 'support_agent' }
+const NEW_CUSTOMER = {
+  profile: { id: 7, name: 'Ayşe Demo', email: 'ayse@example.test', homeAddress: 'Kadıköy, İstanbul' },
+  cart: { items: [], subtotal: '0.00', currency: null }, orders: [], wishlist: { items: [] },
+}
 const reply = (status, body) => Response.json(body, { status })
 const refuse = (status, code, message) => reply(status, { error: { code, message } })
 
 export function startFakeServer() {
-  const server = { waiting: [], conversations: [], messages: [], contexts: {}, sockets: [], failNext: null, nextId: 500 }
+  const server = { waiting: [], conversations: [], messages: [], customers: {}, sockets: [], failNext: null, failContext: false, nextId: 500 }
 
   const active = () => server.conversations.filter((c) => c.status === 'active')
   server.emit = (event) => server.sockets.at(-1).onmessage({ data: JSON.stringify(event) })
@@ -72,7 +76,10 @@ export function startFakeServer() {
       throw new TypeError('Failed to fetch')
     }
     if (action === 'claim') return claim(id)
-    if (action === 'context') return reply(200, server.contexts[id] ?? { conversationId: id, customerType: 'guest', customer: null })
+    if (action === 'context') {
+      if (server.failContext) return refuse(500, 'INTERNAL_ERROR', 'Something went wrong.')
+      return reply(200, { conversationId: id, customerType: 'customer', customer: server.customers[id] ?? NEW_CUSTOMER })
+    }
     if (action === 'messages' && method === 'POST') return post(id, JSON.parse(init.body))
     const conversation = server.conversations.find((c) => c.id === id)
     if (action === 'messages') {
