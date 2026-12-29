@@ -9,6 +9,7 @@ We are CS308 Group 13. We are building an online store for audio equipment.
 - You can place a test order, track delivery and download a PDF invoice. With a test inbox set up, you can also receive the invoice by email.
 - You can rate and comment on a product after your order is delivered. The rating appears right away. A product manager must approve the comment before everyone can see it.
 - A product manager can add and remove products and categories, update stock, change delivery status and approve or reject comments. [Catalogue management contract](docs/sprint-4-catalogue-management.md)
+- A support agent can claim waiting chats, answer live and see the customer's orders, wishlist and cart. The chat window for customers is still to be built. [Support chat](docs/sprint-5-support-chat-api.md#agent-console-scrum-88)
 
 Checkout uses test payments. The demo runs on your computer.
 
