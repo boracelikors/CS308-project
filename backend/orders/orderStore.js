@@ -90,7 +90,8 @@ async function listDeliveries(db, { status } = {}) {
       "o.delivery_address as deliveryAddress",
       "o.status",
       "o.created_at as orderedAt"
-    );
+    )
+    .whereNot("o.status", "cancelled"); // cancelled orders are never shipped (SCRUM-82)
   if (status) query = query.where("o.status", status);
   const rows = await query;
   return rows.map(({ unitPrice, ...row }) => ({

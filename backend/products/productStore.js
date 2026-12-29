@@ -71,9 +71,11 @@ function filteredProducts(db, { search, categoryId }) {
 // Units sold per product. Every row in orders is a paid order: an order is only
 // created after the mock bank approves the payment (checkout flow).
 // When cancellations/refunds are added, exclude them here.
+// Cancelled orders do not count as sales (SCRUM-82)
 function unitsSoldSubquery(db) {
   return db("order_items as oi")
     .join("orders as o", "o.id", "oi.order_id")
+    .whereNot("o.status", "cancelled")
     .groupBy("oi.product_id")
     .select("oi.product_id")
     .sum({ units_sold: "oi.quantity" })

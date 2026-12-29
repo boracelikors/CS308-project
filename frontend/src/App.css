@@ -298,6 +298,7 @@
 .order-status { display: inline-block; padding: 4px 12px; background: var(--silver); font-size: 15px; font-weight: 700; }
 .order-status--in_transit { background: var(--red); }
 .order-status--delivered { background: #000; color: #fff; }
+.order-status--cancelled { background: transparent; border: 2px solid currentColor; text-decoration: line-through; }
 .order-unit-price { color: var(--color-text-muted); font-size: 15px; font-weight: 400; }
 .delivery-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .delivery-step { display: grid; gap: 4px; padding: 12px 0; border-top: 10px solid var(--silver); color: var(--color-text-muted); font-weight: 600; }

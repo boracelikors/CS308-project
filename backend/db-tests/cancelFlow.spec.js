@@ -215,3 +215,34 @@ test("the database refuses a second cancellation refund for the same order", asy
     "cancelled_at is only allowed on cancelled orders"
   );
 });
+
+test("cancelled orders leave the delivery list", async () => {
+  const { cookie, orderId } = await buy([[11, 1]]);
+  const listed = async () => (await api.request("GET", "/deliveries", { cookie: manager })).body.deliveries.some((d) => d.orderId === orderId);
+  assert.equal(await listed(), true);
+  await cancel(cookie, orderId);
+  assert.equal(await listed(), false);
+  const filtered = await api.request("GET", "/deliveries?status=cancelled", { cookie: manager });
+  assert.equal(filtered.status, 400, "the delivery department has no cancelled filter");
+});
+
+test("cancelled sales do not count towards popularity", async () => {
+  // Product 6 has no other sales in this file: 3 units make it the most popular product
+  const { cookie, orderId } = await buy([[6, 3]]);
+  const ranking = async () => {
+    const res = await api.request("GET", "/products?sort=popularity&pageSize=50");
+    return res.body.map((p) => p.id);
+  };
+  assert.equal((await ranking())[0], 6);
+
+  await cancel(cookie, orderId);
+  const after = await ranking();
+  const sold = await db("order_items as oi")
+    .join("orders as o", "o.id", "oi.order_id")
+    .whereNot("o.status", "cancelled")
+    .distinct("oi.product_id")
+    .pluck("oi.product_id");
+  for (const productId of sold) {
+    assert.ok(after.indexOf(productId) < after.indexOf(6), `product ${productId} with real sales must rank above product 6`);
+  }
+});
