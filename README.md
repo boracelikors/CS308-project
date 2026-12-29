@@ -7,7 +7,7 @@ We are CS308 Group 13. We are building an online store for audio equipment.
 - You can browse, search and sort products. You can open a product to see its details and stock.
 - You can add items to a cart before signing in. The cart carries over when you sign in.
 - You can place a test order, track delivery and download a PDF invoice. With a test inbox set up, you can also receive the invoice by email.
-- You can cancel an order while it is still processing. The stock goes back and the test payment is refunded. [Cancellations and returns](docs/sprint-5-cancellations-returns-api.md)
+- You can cancel an order while it is still processing. The stock goes back and the test payment is refunded. Within 30 days of purchase you can return some or all items of a delivered order. A sales manager records that the items came back, then approves or rejects the return. On approval you get the price you paid back by test payment, and an email. [Cancellations and returns](docs/sprint-5-cancellations-returns-api.md)
 - You can rate and comment on a product after your order is delivered. The rating appears right away. A product manager must approve the comment before everyone can see it.
 - A product manager can add and remove products and categories, update stock, change delivery status and approve or reject comments. [Catalogue management contract](docs/sprint-4-catalogue-management.md)
 - A support agent can claim waiting chats, answer live and see the customer's orders, wishlist and cart. The chat window for customers is still to be built. [Support chat](docs/sprint-5-support-chat-api.md#agent-console-scrum-88)

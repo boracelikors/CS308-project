@@ -1,6 +1,6 @@
 # Order cancellation and product returns
 
-Status: agreed contract, 4 December 2026. Owner: Hasan. Reviewer: Yunus. Cancellation is implemented in Sprint 5 (SCRUM-82); see the [API page](sprint-5-cancellations-returns-api.md) for what was built.
+Status: agreed contract, 4 December 2026. Owner: Hasan. Reviewer: Yunus. Implemented in Sprint 5: cancellation in SCRUM-82, returns in SCRUM-83. See the [API page](sprint-5-cancellations-returns-api.md) for what was built and the choices made for the open questions in section 7.
 
 It covers R14 ("an order can only be cancelled if it is in processing status; it can only be refunded if it is in delivered status") and R16 (selective returns within 30 days, sales-manager approval after receipt, purchase-time price, stock returned, customer notified). The stack stays React/Vite + Express + MySQL/Knex, and the rules follow what already exists: session-based roles, `{ error: { code, message } }` errors, exact `DECIMAL` money, the test-only mock bank and request keys for retries.
 
