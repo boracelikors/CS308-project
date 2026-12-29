@@ -137,6 +137,18 @@ Actions done over HTTP send the same live events, so the widget and the console 
 
 Error codes: `UNAUTHENTICATED`, `EMPTY_FILE`, `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `ATTACHMENT_NOT_FOUND`, `FORBIDDEN`, `CONVERSATION_NOT_FOUND`, `ALREADY_CLAIMED`, `NOT_ACTIVE`, `CONVERSATION_CLOSED`, `INVALID_MESSAGE`, `INVALID_CLIENT_MESSAGE_ID`, `UNKNOWN_EVENT`, `INVALID_JSON`, `RATE_LIMITED` (more than 20 events in 10 seconds on one connection), `INTERNAL_ERROR`.
 
+## Agent console (SCRUM-88)
+
+Sign in as a support agent and open **Support** in the header (`/support`). Code: `frontend/src/support/`.
+
+- **Waiting** lists unclaimed conversations, oldest first, and updates live. **Claim** opens the conversation. If another agent was faster, the page says so and loads the queue again.
+- The conversation shows messages and a download link for files. Enter sends. Closing asks first. Sending files from this screen belongs to SCRUM-87.
+- **Customer** shows the profile, orders with delivery status, wishlist and cart. For a guest nothing is requested.
+- The socket is used for listening; claim, send and close are HTTP requests, so each action has its own answer and the console knows exactly which message failed.
+- After a lost connection the console connects again (after 1, 2, 5, then every 10 seconds), loads messages after the last loaded page and repeats unconfirmed messages with the same `clientMessageId`. A ping every 25 seconds finds connections that died silently.
+
+To try it, use two browsers (or one private window): both roles in one browser would share the login cookie.
+
 ## Reliability
 
 - Every message is saved to MySQL before anyone is told about it; a reload loses nothing (`ready` or `GET .../messages`).
