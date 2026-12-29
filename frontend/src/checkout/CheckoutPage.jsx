@@ -1,3 +1,4 @@
+import ProductThumb from '../components/ProductThumb.jsx'
 import InvoicePanel from '../invoices/InvoicePanel.jsx'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useCart } from '../cart/cartContext.js'
@@ -134,6 +135,7 @@ function CheckoutForm({ cart, checkout, attempt, defaultAddress }) {
         <ul className="checkout-lines">
           {cart.items.map((item) => (
             <li key={item.productId}>
+              <ProductThumb productId={item.productId} image={item.image} />
               <span>
                 {item.name ?? `Product ${item.productId}`} × {item.quantity}
                 {item.problem && <span className="field-error"> · Cannot be bought right now</span>}
@@ -306,6 +308,7 @@ function OrderConfirmation({ order, userId }) {
         <ul className="checkout-lines">
           {order.items?.map((item) => (
             <li key={item.productId}>
+              <ProductThumb productId={item.productId} />
               <span>{item.productName} × {item.quantity}</span>
               <span>{formatMoney(item.lineTotal, order.currency)}</span>
             </li>

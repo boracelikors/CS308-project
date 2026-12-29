@@ -4,6 +4,7 @@ import { useSession } from '../auth/context.js'
 import { useAccountResource } from '../orders/useAccountResource.js'
 import { formatDate, formatMoney } from '../format.js'
 import { statusLabel } from '../orders/orderLogic.js'
+import ProductThumb from '../components/ProductThumb.jsx'
 import ManagerNav from './ManagerNav.jsx'
 
 const nextDelivery = {
@@ -29,6 +30,7 @@ function DeliveryList({ rows, active, update, locked }) {
             <p className="review-body">{order.deliveryAddress}</p>
             <ul className="manager-items">
               {items.map((item) => <li key={item.deliveryId}>
+                <ProductThumb productId={item.productId} />
                 {item.productName} × {item.quantity} · {formatMoney(item.totalPrice, item.currency)}
               </li>)}
             </ul>
@@ -48,6 +50,7 @@ function CommentList({ rows, active, update, locked }) {
     <ul className="manager-list">
       {rows.map((comment) => (
         <li key={comment.id}>
+          <ProductThumb productId={comment.productId} />
           <h2>{comment.productName}</h2>
           <p>{comment.authorName} · {formatDate(comment.submittedAt)}</p>
           <p className="review-body">{comment.body}</p>

@@ -1,3 +1,4 @@
+import ProductThumb from '../components/ProductThumb.jsx'
 import InvoicePanel from '../invoices/InvoicePanel.jsx'
 import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
@@ -59,6 +60,7 @@ export default function OrderDetailPage({ user, orderIdParam }) {
         <ul className="checkout-lines">
           {data.items.map((item) => (
             <li key={item.productId}>
+              <ProductThumb productId={item.productId} />
               <span>
                 <Link className="order-product-link" to={`/products/${item.productId}`}>{item.productName}</Link>{' '}× {item.quantity}
                 <span className="order-unit-price"> ({formatMoney(item.unitPrice, data.currency)} each at purchase)</span>
