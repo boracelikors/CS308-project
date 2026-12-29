@@ -13,6 +13,7 @@ let api;
 let manager;
 let sales;
 const sentEmails = [];
+const mailControl = { fail: false };
 const realBank = createMockBank();
 const bank = realBank;
 
@@ -52,6 +53,7 @@ before(async () => {
     mailer: {
       configured: true,
       async send(message) {
+        if (mailControl.fail) throw Object.assign(new Error("mailbox offline"), { code: "ECONNREFUSED" });
         sentEmails.push(message);
       },
     },
@@ -319,4 +321,50 @@ test("refunded units do not count towards popularity", async () => {
   assert.equal((await ranking())[0], 5, "a return that is not refunded still counts");
   await decide("approve", request.id);
   assert.notEqual((await ranking())[0], 5, "once refunded, the units are no longer sales");
+});
+
+// ---------- customer email ----------
+
+// The email is sent after the approval has answered; wait until attempt number `attempt` has finished
+async function emailSettles(returnId, attempt = 1) {
+  for (let i = 0; i < 60; i += 1) {
+    const row = await db("return_requests").where({ id: returnId }).first("email_status", "email_attempts");
+    if (row.email_attempts >= attempt && (row.email_status === "sent" || row.email_status === "failed")) return row.email_status;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("email did not settle");
+}
+
+test("the customer is emailed the refunded amount once, even when the approval is repeated", async () => {
+  const { cookie, order, orderItemId } = await deliveredOrder([[11, 2]]);
+  const request = (await requestReturn(cookie, order.id, [{ orderItemId: orderItemId(11), quantity: 2 }])).body.returnRequest;
+  await decide("receive", request.id);
+  await decide("approve", request.id);
+  assert.equal(await emailSettles(request.id), "sent");
+
+  await decide("approve", request.id);
+  await new Promise((r) => setTimeout(r, 150));
+  const mine = sentEmails.filter((m) => m.subject.includes(`return #${request.id} `));
+  assert.equal(mine.length, 1, "a repeated approval sends no second email");
+  assert.match(mine[0].text, /Refunded: 19980\.00 TRY/);
+  assert.match(mine[0].text, /2 x Dynamic Broadcast Microphone at 9990\.00 TRY/);
+  assert.ok(!/4242/.test(mine[0].text), "no card data in the email");
+});
+
+test("a failed refund email is stored and sent when the approval is repeated", async () => {
+  const { cookie, order, orderItemId } = await deliveredOrder([[11, 1]]);
+  const request = (await requestReturn(cookie, order.id, [{ orderItemId: orderItemId(11), quantity: 1 }])).body.returnRequest;
+  await decide("receive", request.id);
+  mailControl.fail = true;
+  try {
+    await decide("approve", request.id);
+    assert.equal(await emailSettles(request.id), "failed");
+  } finally {
+    mailControl.fail = false;
+  }
+  const failed = await db("return_requests").where({ id: request.id }).first("status", "email_last_error");
+  assert.deepEqual([failed.status, failed.email_last_error], ["refunded", "ECONNREFUSED"], "the refund itself stays approved");
+
+  await decide("approve", request.id);
+  assert.equal(await emailSettles(request.id, 2), "sent");
 });

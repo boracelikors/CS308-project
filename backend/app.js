@@ -8,6 +8,7 @@ const { createWishlistRouter } = require("./wishlist/wishlistRoutes");
 const { createCheckoutRouter } = require("./checkout/checkoutRoutes");
 const { createOrderRouter, createDeliveryRouter } = require("./orders/orderRoutes");
 const { createCustomerReturnRouter, createSalesReturnRouter } = require("./returns/returnRoutes");
+const { sendReturnRefundEmail } = require("./returns/returnEmail");
 const { createMockBank } = require("./payment/mockBank");
 const { errorHandler } = require("./http/errorHandler");
 const { createProductRouter, PAGINATION_HEADERS } = require("./products/productRoutes");
@@ -121,8 +122,14 @@ function createApp({
       console.error(`Discount emails for campaign ${campaignId} failed: ${err.code || err.name}`)
     );
   };
-  // Return requests: receive, approve (stock back + mock refund), reject (SCRUM-83)
-  app.use("/sales/returns", createSalesReturnRouter({ db, bank }));
+  // Return requests: receive, approve (stock back + mock refund + customer email), reject (SCRUM-83)
+  const emailReturnRefund = (returnId) => {
+    if (!mailer.configured) return;
+    sendReturnRefundEmail(db, mailer, returnId).catch((err) =>
+      console.error(`Refund email for return ${returnId} failed: ${err.code || err.name}`)
+    );
+  };
+  app.use("/sales/returns", createSalesReturnRouter({ db, bank, onRefunded: emailReturnRefund }));
   app.use("/sales", createSalesRouter({ db, mailer, storeUrl, onCampaignCreated: emailDiscount }));
 
   // SCRUM-80: live support chat. HTTP for opening, history, queue and claiming; the
