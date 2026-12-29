@@ -73,6 +73,7 @@ Migrations in `db/migrations/`, applied in order:
 | `20261207000001_create_wishlist_items` | `wishlist_items`: one row per customer and saved product (primary key on both), no prices copied (SCRUM-65) |
 | `20261228000001_create_support_chat` | `support_conversations`, `support_messages`: live support chat between a customer or guest and one support agent (SCRUM-80) |
 | `20261228000002_create_support_attachments` | `support_attachments`: one file per chat message (PDF, image or video), stored on disk under a random name (SCRUM-81) |
+| `20261229000001_add_order_cancellation_and_refunds` | `orders.status` gains `cancelled` (+ `cancelled_at`); new `refunds` table: one row per repayment (cancellation now, returns in SCRUM-83), unique per cancelled order, completed only with a mock bank reference |
 
 ```mermaid
 erDiagram
