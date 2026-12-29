@@ -390,6 +390,27 @@
 .field-error { color: #b3261e; font-weight: 600; }
 .discount-campaigns { margin-top: 48px; }
 .manager-page .discount-refresh { margin-top: 8px; }
+/* SCRUM-88: support agent console */
+.support-page > * { max-width: none; }
+.manager-page.support-page > h1 { margin-bottom: 16px; font-size: clamp(44px, 5vw, 76px); }
+.support-connection { color: var(--color-text-muted); }
+.support-connection:is(.support-connection--reconnecting, .support-connection--ended) { color: var(--color-error); font-weight: 700; }
+.support-notice { padding: 12px 16px; border-left: 6px solid var(--red); background: var(--silver-light); font-weight: 600; }
+.support-console { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) minmax(260px, 360px); gap: 28px max(2.4vw, 24px); align-items: start; margin-top: 24px; }
+.support-lists { display: grid; gap: 40px; }
+.support-page .support-console h2 { margin-bottom: 12px; font-size: 24px; }
+.support-list { margin: 0 0 14px; padding: 0; list-style: none; border-top: 4px solid #000; }
+.support-list > li { border-bottom: 2px solid #000; }
+.support-list > li:has(> p) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; }
+.support-list > li > p { grid-column: 1; }
+.support-list > li > p + p + button { grid-column: 2; grid-row: 1 / span 2; }
+.support-name { font-weight: 800; overflow-wrap: anywhere; }
+.support-meta { color: var(--color-text-muted); font-size: 15px; }
+.support-page .support-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; padding: 10px 12px; background: none; color: #000; font-weight: 400; text-align: left; }
+.support-pick > .support-meta { grid-column: 1; }
+.support-page .support-pick:hover:not(:disabled) { background: var(--silver-light); }
+.support-page .support-pick[aria-current] { background: var(--silver); }
+.support-unread { grid-column: 2; grid-row: 1 / span 2; padding: 2px 10px; background: var(--red); font-size: 15px; font-weight: 800; }
 .review-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-meta { color: var(--color-text-muted); }
 button:focus-visible, input:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
@@ -405,6 +426,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #000; outline-off
 }
 
 @media (max-width: 960px) {
+  .support-console { grid-template-columns: minmax(0, 1fr); }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-detail-layout, .cart-layout, .checkout:has(.checkout-form) { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .detail-media { position: static; width: min(86%, 560px); }
