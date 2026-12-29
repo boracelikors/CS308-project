@@ -103,7 +103,7 @@ function createApp({
   app.use("/checkout", createCheckoutRouter({ db, bank, hooks: checkoutHooks, onOrderCreated: emailInvoice }));
 
   // GET /orders, GET /orders/:id (customers); PATCH /orders/:id/status, GET /deliveries (product managers) (SCRUM-35)
-  app.use("/orders", createOrderRouter({ db }));
+  app.use("/orders", createOrderRouter({ db, bank }));
   app.use("/deliveries", createDeliveryRouter({ db }));
 
   // GET /orders/:id/invoice, GET /orders/:id/invoice/pdf, POST /orders/:id/invoice/email (SCRUM-36)

@@ -127,6 +127,7 @@ function orderView(order, items) {
     createdAt: order.created_at,
     inTransitAt: order.in_transit_at,
     deliveredAt: order.delivered_at,
+    cancelledAt: order.cancelled_at ?? null, // SCRUM-82
     deliveryAddress: order.delivery_address,
     total: order.total_price,
     currency: order.currency,
