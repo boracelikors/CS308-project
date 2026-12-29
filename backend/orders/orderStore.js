@@ -5,6 +5,7 @@ const { orderView } = require("../checkout/checkoutService");
 const { toMinorUnits, formatMinorUnits } = require("../cart/cartMath");
 const { refundView } = require("../payment/refundService");
 const { cancelOrder: runCancellation } = require("./cancelOrder");
+const { listOrderReturns } = require("../returns/returnStore");
 
 class OrderError extends Error {
   constructor(code, message, extra = {}) {
@@ -63,7 +64,7 @@ async function getCustomerOrder(db, customerId, orderId) {
   const order = await loadOrder(db, { id: orderId, customer_id: customerId });
   if (!order) throw new OrderError("ORDER_NOT_FOUND", "Order not found.");
   const refunds = await db("refunds").where({ order_id: orderId }).orderBy("id");
-  return { ...order, refunds: refunds.map(refundView) };
+  return { ...order, refunds: refunds.map(refundView), returns: await listOrderReturns(db, orderId) };
 }
 
 // POST /orders/:id/cancel (SCRUM-82). Returns { order, refund, replayed }.
