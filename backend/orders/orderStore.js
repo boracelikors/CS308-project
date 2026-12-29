@@ -3,6 +3,9 @@
 // customer's order looks exactly like a missing one (404, nothing revealed).
 const { orderView } = require("../checkout/checkoutService");
 const { toMinorUnits, formatMinorUnits } = require("../cart/cartMath");
+const { refundView } = require("../payment/refundService");
+const { cancelOrder: runCancellation } = require("./cancelOrder");
+const { listOrderReturns } = require("../returns/returnStore");
 
 class OrderError extends Error {
   constructor(code, message, extra = {}) {
@@ -15,12 +18,16 @@ class OrderError extends Error {
 const ORDER_ERROR_STATUS = {
   ORDER_NOT_FOUND: 404,
   INVALID_STATUS_TRANSITION: 409,
+  ORDER_NOT_CANCELLABLE: 409,
 };
 
-// Same values as the orders.status ENUM (migration 20261110000004)
-const ORDER_STATUSES = ["processing", "in_transit", "delivered"];
+// Same values as the orders.status ENUM (migrations 20261110000004 and 20261229000001)
+const ORDER_STATUSES = ["processing", "in_transit", "delivered", "cancelled"];
+// Statuses the delivery department works with; cancelled orders are never shipped
+const DELIVERY_STATUSES = ["processing", "in_transit", "delivered"];
 
-// The only allowed moves: processing -> in_transit -> delivered (R12)
+// The only allowed moves: processing -> in_transit -> delivered (R12).
+// "cancelled" has no next status, so a cancelled order can never be shipped.
 const NEXT_STATUS = { processing: "in_transit", in_transit: "delivered" };
 // Timestamp column written when an order reaches a status
 const STATUS_TIME_COLUMN = { in_transit: "in_transit_at", delivered: "delivered_at" };
@@ -52,11 +59,18 @@ async function loadOrder(q, where) {
   return orderView(order, items);
 }
 
-// Returns the order only if it belongs to this customer
+// Returns the order only if it belongs to this customer, with its refunds (SCRUM-82)
 async function getCustomerOrder(db, customerId, orderId) {
   const order = await loadOrder(db, { id: orderId, customer_id: customerId });
   if (!order) throw new OrderError("ORDER_NOT_FOUND", "Order not found.");
-  return order;
+  const refunds = await db("refunds").where({ order_id: orderId }).orderBy("id");
+  return { ...order, refunds: refunds.map(refundView), returns: await listOrderReturns(db, orderId) };
+}
+
+// POST /orders/:id/cancel (SCRUM-82). Returns { order, refund, replayed }.
+async function cancelOrder(db, bank, customerId, orderId) {
+  const { refund, replayed } = await runCancellation(db, bank, { customerId, orderId, OrderError });
+  return { order: await getCustomerOrder(db, customerId, orderId), refund, replayed };
 }
 
 // R12 delivery list for product managers: one row per order item.
@@ -77,7 +91,8 @@ async function listDeliveries(db, { status } = {}) {
       "o.delivery_address as deliveryAddress",
       "o.status",
       "o.created_at as orderedAt"
-    );
+    )
+    .whereNot("o.status", "cancelled"); // cancelled orders are never shipped (SCRUM-82)
   if (status) query = query.where("o.status", status);
   const rows = await query;
   return rows.map(({ unitPrice, ...row }) => ({
@@ -116,10 +131,12 @@ module.exports = {
   OrderError,
   ORDER_ERROR_STATUS,
   ORDER_STATUSES,
+  DELIVERY_STATUSES,
   NEXT_STATUS,
   canMoveTo,
   listCustomerOrders,
   getCustomerOrder,
+  cancelOrder,
   listDeliveries,
   advanceStatus,
 };

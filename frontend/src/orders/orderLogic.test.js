@@ -5,11 +5,21 @@ import { ApiError } from '../api/request.js'
 import { classifyLoadError, deliverySteps, parseOrderId, statusLabel } from './orderLogic.js'
 
 describe('order status', () => {
-  it('labels the three delivery statuses and tolerates unknown ones', () => {
+  it('labels every order status and tolerates unknown ones', () => {
     assert.equal(statusLabel('processing'), 'Processing')
     assert.equal(statusLabel('in_transit'), 'In transit')
     assert.equal(statusLabel('delivered'), 'Delivered')
-    assert.equal(statusLabel('cancelled'), 'Status unavailable')
+    assert.equal(statusLabel('cancelled'), 'Cancelled')
+    assert.equal(statusLabel('lost'), 'Status unavailable')
+  })
+
+  it('shows a cancelled order as received, then cancelled, never as shipped', () => {
+    const steps = deliverySteps({ status: 'cancelled', createdAt: '2026-12-10T10:00:00Z', inTransitAt: null, deliveredAt: null, cancelledAt: '2026-12-10T11:00:00Z' })
+    assert.deepEqual(steps.map(({ status, done, current }) => [status, done, current]), [
+      ['processing', true, false],
+      ['cancelled', true, true],
+    ])
+    assert.equal(steps[1].at, '2026-12-10T11:00:00Z')
   })
 
   it('marks delivery steps up to the current status', () => {
